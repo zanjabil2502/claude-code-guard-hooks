@@ -28,7 +28,7 @@ ECC ships ~887 skills, ~306 agents, and ~29 hooks. Analysis of real session hist
 | `pre-compact` | PreCompact | Saves an LLM-generated state summary before context gets compacted |
 | `session-end-marker` | SessionEnd | Non-blocking session-end lifecycle marker |
 | `pre-edit-skill-router` | PreToolUse (Edit/Write/MultiEdit) | Non-blocking: looks up the edited file's extension (or a security-sensitive path pattern) in [`scripts/config/skill-map.json`](scripts/config/skill-map.json) and suggests a relevant skill/agent as `additionalContext` (once per extension/category per session) - the model decides whether to act on it |
-| `user-prompt-skill-router` | UserPromptSubmit | Non-blocking: inspects the prompt text for task-shape signals (debug/review/test/evaluate/plan/refactor/brainstorm) and suggests a relevant skill before any file is touched, once per category per session |
+| `user-prompt-skill-router` | UserPromptSubmit | Non-blocking: inspects the prompt text for task-shape signals (debug/explore/document/optimize/review/test/evaluate/plan/refactor/brainstorm) and suggests a relevant skill before any file is touched, once per category per session |
 
 ### Gap-fill (not in ECC at all)
 
@@ -72,7 +72,20 @@ If the model retries without having invoked the skill, the combined deny is skip
 
 Two hooks close the loop between the guard layer and skill layer, aimed at vibe coders with a dev background and brainstorm-first builders - the goal is that whatever shape the task takes (a vague question, a new build, a bug, or a specific file), a relevant skill from your installed plugins (ECC, Ponytail's own skills, superpowers, etc.) gets surfaced at the right moment instead of being buried in 887 skills nobody browses.
 
-- **`user-prompt-skill-router`** (`UserPromptSubmit`) — inspects the raw prompt text for task-shape signals *before any file is touched*, covering the full dev-lifecycle, not just building: a bug report ("...throwing an error") suggests `superpowers:systematic-debugging`; a review request ("review this PR") suggests `ecc:code-reviewer`; a testing task ("write tests for...") suggests `ecc:tdd-guide`/`ecc:e2e-runner`; a comparison ("which is better...") suggests `ecc:agent-evaluator`; a new build ("let's build...") suggests `ecc:planner`/`ecc:architect`; a refactor request suggests `ecc:code-architect`/`ecc:refactor-cleaner`; a genuinely open-ended question ("how should I...") suggests `superpowers:brainstorming`. Checked in that order (specific task-stage words before the generic brainstorm catch-all), and fires once per category per session so it doesn't nag on every message.
+- **`user-prompt-skill-router`** (`UserPromptSubmit`) — inspects the raw prompt text for task-shape signals *before any file is touched*, covering the full dev-lifecycle, not just building. Checked in this order (specific task-stage words before the generic brainstorm catch-all), firing once per category per session:
+
+  | Signal | Suggests |
+  |---|---|
+  | bug report ("...throwing an error") | `superpowers:systematic-debugging` |
+  | exploration ("explore this codebase", "how does X work") | `ecc:code-explorer` / the `Explore` agent |
+  | documentation ("write docs for...") | `ecc:doc-updater` |
+  | performance ("this is too slow...") | `ecc:performance-optimizer` |
+  | review request ("review this PR") | `ecc:code-reviewer` (or a language-specific reviewer) |
+  | testing task ("write tests for...") | `ecc:tdd-guide` / `ecc:e2e-runner` |
+  | comparison ("which is better...") | `ecc:agent-evaluator` |
+  | new build ("let's build...") | `ecc:planner` / `ecc:architect` |
+  | refactor request | `ecc:code-architect` / `ecc:refactor-cleaner` |
+  | genuinely open-ended question ("how should I...") | `superpowers:brainstorming` |
 - **`pre-edit-skill-router`** (`PreToolUse`, Edit/Write/MultiEdit) — once you're editing an actual file, checks [`scripts/config/skill-map.json`](scripts/config/skill-map.json) for that extension *and* for security-sensitive path segments (`auth`, `payment`, `credential`, `token`, etc.) and suggests a language- or security-review skill/agent. Fires once per extension and once for the security-sensitive category, per session.
 
 Neither is a forced invocation - Claude Code hooks can't call a skill directly, only the model can - both are non-blocking `additionalContext` nudges, the same mechanism `suggest-compact` already uses. Both maps ship with the plugin and are the same across every project you install it in; edit `skill-map.json` directly (or point `CCGH_SKILL_MAP_PATH` at your own copy) or the `TASK_PATTERNS` array in `user-prompt-skill-router.js` to match the skills/agents you actually have installed.

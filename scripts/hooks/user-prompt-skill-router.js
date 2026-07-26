@@ -40,6 +40,21 @@ const TASK_PATTERNS = [
     suggestion: "Sounds like a bug report: consider superpowers:systematic-debugging to root-cause it before patching, if superpowers is installed."
   },
   {
+    key: 'exploring',
+    pattern: /\b(explore this|explore the|understand this codebase|understand how|how does .* work|where is .* defined|walk me through|explain this codebase|trace the flow|map out this)\b/i,
+    suggestion: "Exploration/understanding task: consider ecc:code-explorer (or the Explore agent) to trace execution paths and map the architecture before changing anything, if installed."
+  },
+  {
+    key: 'documenting',
+    pattern: /\b(document this|write docs|add documentation|write a readme|update the docs|documentation for)\b/i,
+    suggestion: "Documentation task: consider ecc:doc-updater to keep codemaps/READMEs consistent with the code, if ecc is installed."
+  },
+  {
+    key: 'optimizing',
+    pattern: /\b(optimize this|make this faster|improve performance|speed this up|reduce latency|performance issue|too slow)\b/i,
+    suggestion: "Performance task: consider ecc:performance-optimizer to profile and find the actual bottleneck before changing code, if ecc is installed."
+  },
+  {
     key: 'reviewing',
     pattern: /\b(review this|code review|review my|review the|check this code|audit this|look over this|pr review|pull request review)\b/i,
     suggestion: "Review request: consider ecc:code-reviewer (or a language-specific reviewer, e.g. ecc:python-reviewer/go-reviewer/react-reviewer) to check quality/security before merging, if ecc is installed."
