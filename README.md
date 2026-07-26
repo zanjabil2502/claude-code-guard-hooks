@@ -27,7 +27,8 @@ ECC ships ~887 skills, ~306 agents, and ~29 hooks. Analysis of real session hist
 | `session-start-bootstrap` | SessionStart | Loads prior context and detects the project's package manager |
 | `pre-compact` | PreCompact | Saves an LLM-generated state summary before context gets compacted |
 | `session-end-marker` | SessionEnd | Non-blocking session-end lifecycle marker |
-| `pre-edit-skill-router` | PreToolUse (Edit/Write/MultiEdit) | Non-blocking: looks up the edited file's extension in [`scripts/config/skill-map.json`](scripts/config/skill-map.json) and suggests a relevant skill/agent as `additionalContext` (once per extension per session) - the model decides whether to act on it |
+| `pre-edit-skill-router` | PreToolUse (Edit/Write/MultiEdit) | Non-blocking: looks up the edited file's extension (or a security-sensitive path pattern) in [`scripts/config/skill-map.json`](scripts/config/skill-map.json) and suggests a relevant skill/agent as `additionalContext` (once per extension/category per session) - the model decides whether to act on it |
+| `user-prompt-skill-router` | UserPromptSubmit | Non-blocking: inspects the prompt text for task-shape signals (brainstorm/plan/debug/refactor) and suggests a relevant skill before any file is touched, once per category per session |
 
 ### Gap-fill (not in ECC at all)
 
@@ -69,7 +70,12 @@ If the model retries without having invoked the skill, the combined deny is skip
 
 ### Skill routing (hook → next task → skill)
 
-`pre-edit-skill-router` closes the loop between the guard layer and skill layer: when you edit a file, it checks [`scripts/config/skill-map.json`](scripts/config/skill-map.json) for that extension and injects a suggestion for which skill/agent fits the task (e.g. editing a `.py` file surfaces a Python-review suggestion). This is not a forced invocation - Claude Code hooks can't call a skill directly, only the model can - it's a non-blocking `additionalContext` nudge, the same mechanism `suggest-compact` already uses. The map ships with the plugin and is the same across every project you install it in; edit `skill-map.json` directly (or point `CCGH_SKILL_MAP_PATH` at your own copy) to match the skills/agents you actually have installed.
+Two hooks close the loop between the guard layer and skill layer, aimed at vibe coders with a dev background and brainstorm-first builders - the goal is that whatever shape the task takes (a vague question, a new build, a bug, or a specific file), a relevant skill from your installed plugins (ECC, Ponytail's own skills, superpowers, etc.) gets surfaced at the right moment instead of being buried in 887 skills nobody browses.
+
+- **`user-prompt-skill-router`** (`UserPromptSubmit`) — inspects the raw prompt text for task-shape signals *before any file is touched*: an open-ended question ("how should I...") suggests `superpowers:brainstorming`; a new build ("let's build...") suggests `ecc:planner`/`ecc:architect`; a bug report ("...throwing an error") suggests `superpowers:systematic-debugging`; a refactor request suggests `ecc:code-architect`/`ecc:refactor-cleaner`. Fires once per category per session so it doesn't nag on every message.
+- **`pre-edit-skill-router`** (`PreToolUse`, Edit/Write/MultiEdit) — once you're editing an actual file, checks [`scripts/config/skill-map.json`](scripts/config/skill-map.json) for that extension *and* for security-sensitive path segments (`auth`, `payment`, `credential`, `token`, etc.) and suggests a language- or security-review skill/agent. Fires once per extension and once for the security-sensitive category, per session.
+
+Neither is a forced invocation - Claude Code hooks can't call a skill directly, only the model can - both are non-blocking `additionalContext` nudges, the same mechanism `suggest-compact` already uses. Both maps ship with the plugin and are the same across every project you install it in; edit `skill-map.json` directly (or point `CCGH_SKILL_MAP_PATH` at your own copy) or the `TASK_PATTERNS` array in `user-prompt-skill-router.js` to match the skills/agents you actually have installed.
 
 ## What was deliberately left out
 

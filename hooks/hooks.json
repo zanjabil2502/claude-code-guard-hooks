@@ -287,6 +287,19 @@
         "id": "pre:compact"
       }
     ],
+    "UserPromptSubmit": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/hooks/run-with-flags.js\" user-prompt:skill-router scripts/hooks/user-prompt-skill-router.js standard,strict"
+          }
+        ],
+        "description": "Non-blocking: suggest a relevant skill based on the task shape of the prompt (brainstorm/plan/debug/refactor signals), once per category per session",
+        "id": "user-prompt:skill-router"
+      }
+    ],
     "SessionStart": [
       {
         "matcher": "*",

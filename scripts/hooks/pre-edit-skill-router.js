@@ -76,6 +76,10 @@ function markSuggested(key) {
  * @returns {string | { additionalContext: string }} raw pass-through, or a
  *   suggestion object for the caller to render into hookSpecificOutput JSON
  */
+// \b treats "_" as a word character, so it misses "auth_handler.py" -
+// use non-letter boundaries instead so snake_case/kebab-case paths match.
+const SECURITY_PATH_PATTERN = /(?:^|[^a-zA-Z])(auth|login|session|password|credential|secret|token|payment|billing|checkout|stripe|encrypt|crypto)(?:[^a-zA-Z]|$)/i;
+
 function run(rawInput) {
   let filePath;
   try {
@@ -86,10 +90,20 @@ function run(rawInput) {
   }
   if (!filePath) return rawInput;
 
+  const skillMap = loadSkillMap();
   const ext = path.extname(filePath).toLowerCase();
+
+  // Security-sensitive path check runs independently of the extension
+  // lookup below — it's a distinct signal (what the file touches, not what
+  // language it's in), so it gets its own once-per-session key.
+  if (SECURITY_PATH_PATTERN.test(filePath) && !alreadySuggested('security-sensitive') && skillMap['security-sensitive']) {
+    markSuggested('security-sensitive');
+    log(`[SkillRouter] ${skillMap['security-sensitive']}`);
+    return { additionalContext: `[SkillRouter] ${skillMap['security-sensitive']}` };
+  }
+
   if (!ext || alreadySuggested(ext)) return rawInput;
 
-  const skillMap = loadSkillMap();
   const suggestion = skillMap[ext];
   if (!suggestion) return rawInput;
 
