@@ -9,7 +9,7 @@
  * The act of investigation creates awareness that self-evaluation never did.
  *
  * Gates:
- *   - Edit/Write: list importers, affected API, verify data schemas, quote instruction
+ *   - Edit/Write: list importers, affected API, verify data schemas, quote instruction, confirm minimum/surgical scope
  *   - Bash (destructive): list targets, rollback plan, quote instruction
  *   - Bash (routine): quote current instruction (once per session)
  *
@@ -1024,6 +1024,7 @@ function editGateMsg(filePath) {
     '2. List the public functions/classes affected by this change',
     '3. If this file reads/writes data files, show field names, structure, and date format (use redacted or synthetic values, not raw production data)',
     "4. Quote the user's current instruction verbatim",
+    '5. Confirm this is the minimum change: no speculative abstractions, no unrelated cleanup, every line traces to the instruction above. If a simpler approach exists, say so instead of proceeding.',
     '',
     'Present the facts, then retry the same operation.'
   ].join('\n');
@@ -1040,6 +1041,7 @@ function writeGateMsg(filePath) {
     '2. Confirm no existing file serves the same purpose (search the tree — Glob/Grep, or find/grep via Bash)',
     '3. If this file reads/writes data files, show field names, structure, and date format (use redacted or synthetic values, not raw production data)',
     "4. Quote the user's current instruction verbatim",
+    '5. Confirm this is the minimum change: no speculative abstractions, no unrelated cleanup, every line traces to the instruction above. If a simpler approach exists, say so instead of proceeding.',
     '',
     'Present the facts, then retry the same operation.'
   ].join('\n');
@@ -1054,7 +1056,7 @@ function condensedGateMsg(action, filePath, ordinal) {
   const safe = sanitizePath(filePath);
   return (
     `[Fact-Forcing Gate] (denial #${ordinal} this session) First ${action} of ${safe}: ` +
-    "briefly state importers/callers, affected API, data schemas if any, and the user's verbatim instruction, then retry. " +
+    "briefly state importers/callers, affected API, data schemas if any, the user's verbatim instruction, and confirm minimum/surgical scope, then retry. " +
     '(CCGH_GATEGUARD=off disables this gate.)'
   );
 }

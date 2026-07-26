@@ -12,7 +12,7 @@ ECC ships ~887 skills, ~306 agents, and ~29 hooks. Analysis of real session hist
 
 | Hook | Event | What it does |
 |---|---|---|
-| `gateguard-fact-force` | PreToolUse (Edit/Write/MultiEdit) | Blocks the first Edit/Write per file and demands investigation (importers, existing duplicates, data schema, user instruction) before allowing it |
+| `gateguard-fact-force` | PreToolUse (Edit/Write/MultiEdit) | Blocks the first Edit/Write per file and demands investigation (importers, existing duplicates, data schema, user instruction, **minimum/surgical scope** - see below) before allowing it |
 | `suggest-compact` | PreToolUse (Edit/Write) | Suggests `/compact` at accurate context-usage thresholds |
 | `config-protection` | PreToolUse (Write/Edit/MultiEdit) | Blocks modifications to linter/formatter config files; steers the agent to fix code instead of weakening configs |
 | `pre-bash-dispatcher` | PreToolUse (Bash) | Consolidated Bash preflight: tmux reminders, git push reminders, commit quality, gateguard |
@@ -37,6 +37,14 @@ ECC ships ~887 skills, ~306 agents, and ~29 hooks. Analysis of real session hist
 | `shellcheck-bash` | PostToolUse (Edit/Write/MultiEdit) | `shellcheck` on edited `.sh`/`.bash` files — ECC has no shell linting at all |
 
 All three gap-fill hooks are best-effort: they silently no-op when the underlying binary (`ruff`, `mypy`, `go`, `shellcheck`) isn't installed.
+
+### Karpathy guidelines, baked into the gate (not a separate skill)
+
+[andrej-karpathy-skills](https://github.com/multica-ai/andrej-karpathy-skills)' `karpathy-guidelines` skill (simplicity first, surgical changes, think before coding, goal-driven execution) was invoked explicitly only 3 times across 257 real sessions — it's easy to forget under context pressure since it's opt-in. `gateguard-fact-force` already blocks the first Edit/Write per file, so its 2 most checkable rules were folded directly into that blocking gate instead of left as a passive skill:
+
+- **Simplicity First** and **Surgical Changes** now require an explicit item 5 in the fact-forcing prompt: *"Confirm this is the minimum change: no speculative abstractions, no unrelated cleanup, every line traces to the instruction above. If a simpler approach exists, say so instead of proceeding."*
+
+This is enforced, not suggested - the agent cannot proceed with the edit without addressing it. Karpathy's other two rules (Think Before Coding, Goal-Driven Execution) aren't mechanically checkable the same way and are left to your project's CLAUDE.md / persona instructions.
 
 ## What was deliberately left out
 
