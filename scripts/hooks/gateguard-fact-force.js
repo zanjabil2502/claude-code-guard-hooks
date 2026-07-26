@@ -26,6 +26,7 @@ const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const { extractCommandSubstitutions, extractSubshellGroups, extractBraceGroups } = require('../lib/shell-substitution');
+const { wasSkillInvoked } = require('../lib/skill-invocation-check');
 
 // Session state — scoped per session to avoid cross-session races.
 const STATE_DIR = process.env.GATEGUARD_STATE_DIR || path.join(process.env.HOME || process.env.USERPROFILE || '/tmp', '.gateguard');
@@ -40,6 +41,14 @@ const MAX_CHECKED_ENTRIES = 500;
 const MAX_SESSION_KEYS = 50;
 const ROUTINE_BASH_SESSION_KEY = '__bash_session__';
 const EDIT_WRITE_HOOK_ID = 'pre:edit-write:gateguard-fact-force';
+
+// Verification skill required once per session before the first Edit/Write
+// is allowed through — unlike the per-file checked-flag below, this check
+// re-verifies against the transcript on every attempt until it passes, so a
+// retry alone can't satisfy it (closes the "any retry counts as compliance"
+// gap in the per-file gate).
+const SKILL_VERIFIED_SESSION_KEY = '__skill_verified__';
+const VERIFICATION_SKILL_NAME = 'claude-code-guard-hooks:gate-fact-verification';
 const BASH_HOOK_ID = 'pre:bash:gateguard-fact-force';
 const CCGH_DISABLE_VALUES = new Set(['0', 'false', 'off', 'disabled', 'disable']);
 const CCGH_ENABLE_VALUES = new Set(['1', 'true', 'on', 'enabled', 'enable', 'yes']);
@@ -1077,6 +1086,18 @@ function destructiveBashMsg() {
   ].join('\n');
 }
 
+function skillRequiredMsg() {
+  return [
+    '[Fact-Forcing Gate]',
+    '',
+    `Before the first Edit/Write/MultiEdit this session, invoke the skill \`${VERIFICATION_SKILL_NAME}\` (Skill tool, skill: "${VERIFICATION_SKILL_NAME}").`,
+    '',
+    'It walks through actually verifying each fact this gate will ask for (importers, reuse ladder, data schema, minimum/surgical scope, a runnable check) instead of asserting them from memory.',
+    '',
+    'Invoke the skill, then retry the same operation.'
+  ].join('\n');
+}
+
 function routineBashMsg() {
   return [
     '[Fact-Forcing Gate]',
@@ -1152,6 +1173,19 @@ function run(rawInput) {
   const TOOL_MAP = { edit: 'Edit', write: 'Write', multiedit: 'MultiEdit', bash: 'Bash' };
   const toolName = TOOL_MAP[rawToolName.toLowerCase()] || rawToolName;
   const inSubagent = isSubagentInvocation(data);
+
+  const isEditWriteTool = toolName === 'Edit' || toolName === 'Write' || toolName === 'MultiEdit';
+  if (isEditWriteTool && !inSubagent && !isChecked(SKILL_VERIFIED_SESSION_KEY)) {
+    if (wasSkillInvoked(data.transcript_path, VERIFICATION_SKILL_NAME)) {
+      markChecked(SKILL_VERIFIED_SESSION_KEY);
+    } else {
+      // Deliberately does NOT mark checked — re-verifies against the
+      // transcript on every attempt until the skill is actually invoked,
+      // so a bare retry cannot satisfy this the way it satisfies the
+      // per-file gate below.
+      return denyResult(skillRequiredMsg());
+    }
+  }
 
   if (toolName === 'Edit' || toolName === 'Write') {
     const filePath = toolInput.file_path || '';

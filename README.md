@@ -55,6 +55,18 @@ All lint/typecheck gap-fill hooks are best-effort: they silently no-op when the 
 
 This is enforced, not suggested - the agent cannot proceed with the edit without addressing it. Karpathy's/Ponytail's remaining guidance (state assumptions up front, push back when a simpler approach exists, define verifiable success criteria for multi-step tasks) isn't mechanically checkable the same way at a single-file gate and is left to your project's CLAUDE.md / persona instructions.
 
+### Enforced skill invocation (not just a suggestion)
+
+`gateguard-fact-force`'s per-file gate was, until now, a pure self-report: the first Edit/Write per file gets denied once, and the *retry* is allowed unconditionally — nothing checks whether the model's answer to the fact-forcing prompt was actually substantive. Hooks can't force a skill to be invoked (only the model decides that) - but a hook *can* refuse to move forward until it finds evidence the invocation happened.
+
+So before the very first Edit/Write/MultiEdit of a session, the gate now requires the [`gate-fact-verification`](skills/gate-fact-verification/SKILL.md) skill (bundled with this plugin) to actually have been invoked. It checks this by scanning the session transcript (`transcript_path`, provided in every hook's stdin payload) for a `Skill` tool_use call matching that skill name - not by trusting a retry:
+
+1. First Edit/Write of the session → denied, told to invoke `claude-code-guard-hooks:gate-fact-verification`.
+2. Model invokes the skill, retries → gate re-checks the transcript, finds the invocation, and falls through to the normal per-file fact-forcing gate (still denied once, as always, for that specific file).
+3. Every file after the first, for the rest of the session, skips the skill check (already verified) and goes straight to its own per-file gate.
+
+Unlike the per-file `checked` flag, the skill-verification check does **not** mark itself satisfied until the transcript evidence is actually found - a bare retry with no skill invocation keeps getting denied.
+
 ### Skill routing (hook → next task → skill)
 
 `pre-edit-skill-router` closes the loop between the guard layer and skill layer: when you edit a file, it checks [`scripts/config/skill-map.json`](scripts/config/skill-map.json) for that extension and injects a suggestion for which skill/agent fits the task (e.g. editing a `.py` file surfaces a Python-review suggestion). This is not a forced invocation - Claude Code hooks can't call a skill directly, only the model can - it's a non-blocking `additionalContext` nudge, the same mechanism `suggest-compact` already uses. The map ships with the plugin and is the same across every project you install it in; edit `skill-map.json` directly (or point `CCGH_SKILL_MAP_PATH` at your own copy) to match the skills/agents you actually have installed.
