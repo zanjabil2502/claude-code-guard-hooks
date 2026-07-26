@@ -1,13 +1,13 @@
 {
-  "_comment": "Extension -> suggested next-step guidance, injected as non-blocking additionalContext by pre-edit-skill-router.js. Edit freely, or point CCGH_SKILL_MAP_PATH at your own copy. Names are verified against real installs (Skill tool vs Task-tool agent vs slash command called out explicitly) - the model decides whether to invoke one.",
-  ".py": "Python file: ecc:python-patterns / ecc:python-testing are real Skills for idioms and test coverage; a full review needs the ecc:code-review command or ecc:python-reviewer agent (not Skill-invocable), if ecc is installed.",
-  ".go": "Go file: ecc:golang-patterns / ecc:golang-testing are real Skills for idioms and test coverage; a full review needs the ecc:code-review command or ecc:go-reviewer agent (not Skill-invocable), if ecc is installed.",
-  ".rs": "Rust file: ecc:rust-patterns / ecc:rust-testing are real Skills for idioms and test coverage; a full review needs the ecc:code-review command or ecc:rust-reviewer agent (not Skill-invocable), if ecc is installed.",
-  ".ts": "TypeScript file: no dedicated ecc Skill exists for TS idioms - a full review needs the ecc:code-review command or ecc:typescript-reviewer agent (not Skill-invocable), if ecc is installed.",
-  ".tsx": "React/TSX file: ecc:react-patterns is a real Skill covering writing/reviewing React; ecc:react-performance for render perf specifically, if ecc is installed.",
-  ".jsx": "React/JSX file: ecc:react-patterns is a real Skill covering writing/reviewing React; ecc:react-performance for render perf specifically, if ecc is installed.",
-  ".java": "Java file: ecc:java-coding-standards is a real Skill; a full review needs the ecc:code-review command or ecc:java-reviewer agent (not Skill-invocable), if ecc is installed.",
-  ".sql": "SQL/migration file: consider the ecc:database-reviewer agent (query performance, migration safety) before finishing - invoked via Task, not Skill, if ecc is installed.",
-  ".sh": "Shell script: consider running shellcheck (already automated by this plugin's shellcheck-bash hook) and reviewing for quoting/injection issues.",
-  "security-sensitive": "Auth, payment, or credential-handling code: ecc:security-review is a real Skill (OWASP Top 10, secrets, injection) - invoke it directly before finishing, if ecc is installed."
+  "_comment": "Extension -> suggested Skill, injected as non-blocking additionalContext by pre-edit-skill-router.js. All names point at Skills bundled with THIS plugin (skills/), adapted from ecc/superpowers/ponytail and modified to reference this plugin's own hooks - not external plugins that may not be installed. Edit freely, or point CCGH_SKILL_MAP_PATH at your own copy.",
+  ".py": "Python file: claude-code-guard-hooks:reviewing covers the review process; claude-code-guard-hooks:testing for TDD. Language idioms are still enforced mechanically by this plugin's python-typecheck hook (ruff check/mypy).",
+  ".go": "Go file: claude-code-guard-hooks:reviewing covers the review process; claude-code-guard-hooks:testing for TDD. Language idioms are still enforced mechanically by this plugin's go-vet/golangci-lint hooks.",
+  ".rs": "Rust file: claude-code-guard-hooks:reviewing covers the review process; claude-code-guard-hooks:testing for TDD. Language idioms are still enforced mechanically by this plugin's rust-clippy hook.",
+  ".ts": "TypeScript file: claude-code-guard-hooks:reviewing covers the review process; claude-code-guard-hooks:testing for TDD. Lint/format are still enforced mechanically by this plugin's eslint-check hook.",
+  ".tsx": "React/TSX file: claude-code-guard-hooks:reviewing covers the review process. This plugin's design-quality-check hook already flags generic-looking UI - this skill covers what that can't (hook correctness, render performance judgment).",
+  ".jsx": "React/JSX file: claude-code-guard-hooks:reviewing covers the review process. This plugin's design-quality-check hook already flags generic-looking UI - this skill covers what that can't (hook correctness, render performance judgment).",
+  ".java": "Java file: claude-code-guard-hooks:reviewing covers the review process; claude-code-guard-hooks:testing for TDD.",
+  ".sql": "SQL/migration file: claude-code-guard-hooks:reviewing covers the review process - pay particular attention to migration safety and query performance, which no hook here checks mechanically.",
+  ".sh": "Shell script: this plugin's shellcheck-bash hook already lints syntax; claude-code-guard-hooks:reviewing for quoting/injection issues shellcheck can't catch.",
+  "security-sensitive": "Auth, payment, or credential-handling code: claude-code-guard-hooks:security-review is the checklist for this (OWASP Top 10, secrets, injection, SSRF)."
 }

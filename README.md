@@ -68,29 +68,31 @@ So before the very first Edit/Write/MultiEdit of a session, the gate now require
 
 If the model retries without having invoked the skill, the combined deny is skipped in favor of the plain skill-required message (no facts repeated) until the skill actually shows up in the transcript - a bare retry alone never satisfies this the way it satisfies the per-file `checked` flag.
 
-### Skill routing (hook → next task → skill)
+### Bundled skills + routing (hook → next task → this plugin's own skill)
 
-Two hooks close the loop between the guard layer and skill layer, aimed at vibe coders with a dev background and brainstorm-first builders - the goal is that whatever shape the task takes (a vague question, a new build, a bug, or a specific file), a relevant skill from your installed plugins (ECC, Ponytail's own skills, superpowers, etc.) gets surfaced at the right moment instead of being buried in 887 skills nobody browses.
+This plugin ships 13 of its own Skills (`skills/`) - not references to ECC/superpowers/Ponytail that may or may not be installed. Each was adapted from the best real match found in a full scan of ECC (277 Skills), superpowers (13 Skills), and Ponytail (6 Skills, all Ponytail-specific), condensed, and rewritten to reference this plugin's own hooks explicitly (e.g. `testing` tells you it satisfies `stop-test-coverage`; `reviewing` tells you which hooks already caught formatting/lint so you don't re-litigate them). Two hooks route to them automatically, aimed at vibe coders with a dev background and brainstorm-first builders - whatever shape the task takes, a relevant skill surfaces at the right moment instead of sitting unused in a library nobody browses:
 
 - **`user-prompt-skill-router`** (`UserPromptSubmit`) — inspects the raw prompt text for task-shape signals *before any file is touched*, covering the full dev-lifecycle, not just building. Checked in this order (specific task-stage words before the generic brainstorm catch-all), firing once per category per session:
 
-  | Signal | Suggests (verified real Skill names, not agents/commands - see below) |
+  | Signal | Suggests |
   |---|---|
-  | bug report ("...throwing an error") | `superpowers:systematic-debugging` |
-  | exploration ("explore this codebase", "how does X work") | `ecc:codebase-onboarding` / `ecc:search-first` |
-  | documentation ("write docs for...") | no dedicated ecc Skill - `ecc:update-docs` is a command, not a Skill |
-  | performance ("this is too slow...") | `ecc:benchmark-optimization-loop` |
-  | review request ("review this PR") | `superpowers:requesting-code-review` (ecc has no dedicated review Skill - only the `ecc:code-review` command / `ecc:code-reviewer` agent) |
-  | testing task ("write tests for...") | `superpowers:test-driven-development` (or ecc's `ecc:tdd-workflow` / `ecc:e2e-testing`) |
-  | comparison ("which is better...") | `ecc:agent-eval` / `ecc:eval-harness` |
-  | new build ("let's build...") | `superpowers:writing-plans` (or ecc's `ecc:blueprint`) |
-  | refactor request | `ecc:orch-refine-code` |
-  | genuinely open-ended question ("how should I...") | `superpowers:brainstorming` |
-- **`pre-edit-skill-router`** (`PreToolUse`, Edit/Write/MultiEdit) — once you're editing an actual file, checks [`scripts/config/skill-map.json`](scripts/config/skill-map.json) for that extension *and* for security-sensitive path segments (`auth`, `payment`, `credential`, `token`, etc.) and suggests a language Skill (e.g. `ecc:python-patterns`) or, for security-sensitive paths, the real `ecc:security-review` Skill. Fires once per extension and once for the security-sensitive category, per session.
+  | bug report ("...throwing an error") | `claude-code-guard-hooks:debugging` |
+  | exploration ("explore this codebase", "how does X work") | `claude-code-guard-hooks:exploring` |
+  | documentation ("write docs for...") | `claude-code-guard-hooks:documenting` |
+  | performance ("this is too slow...") | `claude-code-guard-hooks:optimizing` |
+  | review request ("review this PR") | `claude-code-guard-hooks:reviewing` |
+  | testing task ("write tests for...") | `claude-code-guard-hooks:testing` |
+  | comparison ("which is better...") | `claude-code-guard-hooks:evaluating` |
+  | new build ("let's build...") | `claude-code-guard-hooks:planning` |
+  | refactor request | `claude-code-guard-hooks:refactoring` |
+  | genuinely open-ended question ("how should I...") | `claude-code-guard-hooks:brainstorming` |
+- **`pre-edit-skill-router`** (`PreToolUse`, Edit/Write/MultiEdit) — once you're editing an actual file, checks [`scripts/config/skill-map.json`](scripts/config/skill-map.json) for that extension *and* for security-sensitive path segments (`auth`, `payment`, `credential`, `token`, etc.) and suggests `claude-code-guard-hooks:reviewing`/`testing` (language-specific mechanical checks are already handled by this plugin's own lint hooks) or, for security-sensitive paths, `claude-code-guard-hooks:security-review`.
 
-Neither is a forced invocation - Claude Code hooks can't call a skill directly, only the model can - both are non-blocking `additionalContext` nudges, the same mechanism `suggest-compact` already uses. Both maps ship with the plugin and are the same across every project you install it in; edit `skill-map.json` directly (or point `CCGH_SKILL_MAP_PATH` at your own copy) or the `TASK_PATTERNS` array in `user-prompt-skill-router.js` to match the skills/agents you actually have installed.
+Neither is a forced invocation - Claude Code hooks can't call a skill directly, only the model can - both are non-blocking `additionalContext` nudges, the same mechanism `suggest-compact` already uses. Both maps ship with the plugin and are the same across every project you install it in; edit `skill-map.json`, the `TASK_PATTERNS` array in `user-prompt-skill-router.js`, or the `skills/*/SKILL.md` files directly to change what gets suggested.
 
-**A note on accuracy**: ECC ships three parallel systems under similar names - real Skills (`skills/*/SKILL.md`, invoked via the `Skill` tool), slash commands (`commands/*.md`), and agents (`agents/*.md`, invoked via `Task`/subagent_type, e.g. `ecc:python-reviewer`). Only Skills are what the `Skill` tool can actually invoke; a suggestion naming a command or agent means "run this command" or "dispatch this subagent," not "call Skill()". The suggestions above call this out explicitly wherever the best fit is a command/agent rather than a Skill.
+Two of the 13 Skills aren't wired to either router: `claude-code-guard-hooks:gate-fact-verification` (invoked by the gate itself, see above) and `claude-code-guard-hooks:verifying` (adapted from superpowers:verification-before-completion), not currently wired to a router category - invoke it directly before any "done"/"fixed"/"passing" claim. It's the natural pair to `stop-test-coverage`: that hook checks a test was *touched*, this skill is the discipline for actually *running* it before claiming success.
+
+**Provenance**: `debugging` ← superpowers:systematic-debugging · `exploring` ← ecc:search-first + ecc:codebase-onboarding · `planning` ← superpowers:writing-plans · `brainstorming` ← superpowers:brainstorming · `reviewing` ← superpowers:requesting-code-review · `testing` ← superpowers:test-driven-development · `verifying` ← superpowers:verification-before-completion · `refactoring` ← ecc:orch-refine-code · `optimizing` ← ecc:benchmark-optimization-loop · `security-review` ← ecc:security-review (504 lines condensed to a checklist) · `evaluating` and `documenting` are original to this plugin (no strong existing match found).
 
 ## What was deliberately left out
 

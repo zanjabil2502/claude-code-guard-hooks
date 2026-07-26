@@ -5,15 +5,15 @@
     "name": "zanjabil2502"
   },
   "metadata": {
-    "description": "Curated, high-signal subset of ECC's hooks plus gap-fill checks ECC never shipped, without the 887-skill/306-agent bloat.",
-    "version": "1.0.0"
+    "description": "Curated, high-signal subset of ECC's hooks plus 13 bundled Skills adapted from ECC/superpowers, routed automatically by task shape - no other plugin needed.",
+    "version": "1.1.0"
   },
   "plugins": [
     {
       "name": "claude-code-guard-hooks",
       "source": "./",
-      "description": "Gateguard fact-forcing, suggest-compact, config-protection, MCP health checks, format/typecheck for JS/TS/Python/Go, shellcheck, and more.",
-      "version": "1.0.0",
+      "description": "Gateguard fact-forcing, suggest-compact, config-protection, MCP health checks, format/typecheck/lint for JS/TS/Python/Go/Rust/shell, and 13 bundled Skills (debugging, testing, reviewing, planning, security-review, and more) routed automatically.",
+      "version": "1.1.0",
       "author": {
         "name": "zanjabil2502"
       },

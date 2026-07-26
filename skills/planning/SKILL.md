@@ -1,0 +1,32 @@
+---
+name: planning
+description: Use when you have a spec or requirements for a multi-step task, before touching code. Suggested automatically when a prompt looks like a new build/feature request.
+license: MIT
+---
+
+# Planning
+
+Adapted from superpowers:writing-plans, condensed for this plugin.
+
+**Core principle:** write the plan assuming the implementer has zero context on this codebase. Document which files to touch, in what order, and how to verify each step.
+
+## File structure first
+
+Before defining tasks, map which files will be created or modified and what each is responsible for. Prefer smaller, focused files over large ones that do too much — this also keeps `diff-size-nudge` quiet, since small well-scoped files rarely trigger its size warning.
+
+## Task sizing
+
+A task is the smallest unit that carries its own test cycle. Each task:
+- Names exact files to create/modify (paths, not descriptions).
+- States what it consumes from earlier tasks and produces for later ones (exact function names/signatures).
+- Ends with an independently testable, working deliverable.
+- Is 2-5 steps: write the failing test → run it, confirm it fails → implement minimally → run it, confirm it passes → commit.
+
+## Global constraints
+
+Copy the spec's project-wide requirements (version floors, naming rules, platform requirements) into the plan header once — every task inherits them implicitly, so they don't need repeating per task.
+
+## Ties into this plugin's hooks
+
+- `gateguard-fact-force` item 2 (write) asks for a YAGNI check before any new file — a plan built this way already answers it per-file.
+- `stop-test-coverage` expects a test to accompany source changes — task sizing above bakes that in per task, not as an afterthought.

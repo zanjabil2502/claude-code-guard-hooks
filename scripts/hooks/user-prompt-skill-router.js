@@ -37,52 +37,52 @@ const TASK_PATTERNS = [
   {
     key: 'debugging',
     pattern: /\b(bug|error|exception|crash(?:e[sd])?|not working|doesn'?t work|broken|fails?|failing)\b/i,
-    suggestion: "Sounds like a bug report: consider superpowers:systematic-debugging to root-cause it before patching, if superpowers is installed."
+    suggestion: "Sounds like a bug report: invoke claude-code-guard-hooks:debugging to root-cause it before patching."
   },
   {
     key: 'exploring',
     pattern: /\b(explore this|explore the|understand this codebase|understand how|how does .* work|where is .* defined|walk me through|explain this codebase|trace the flow|map out this)\b/i,
-    suggestion: "Exploration/understanding task: ecc:codebase-onboarding or ecc:search-first are real Skills for this (or the built-in Explore agent) - map the architecture before changing anything, if installed."
+    suggestion: "Exploration/understanding task: invoke claude-code-guard-hooks:exploring - map the architecture and check the reuse ladder before changing anything."
   },
   {
     key: 'documenting',
     pattern: /\b(document this|write docs|add documentation|write a readme|update the docs|documentation for)\b/i,
-    suggestion: "Documentation task: no dedicated ecc Skill for this - the ecc:update-docs command (or ecc:doc-updater agent) is the real mechanism, if ecc is installed."
+    suggestion: "Documentation task: invoke claude-code-guard-hooks:documenting - document the why, not what the code already says."
   },
   {
     key: 'optimizing',
     pattern: /\b(optimize this|make this faster|improve performance|speed this up|reduce latency|performance issue|too slow)\b/i,
-    suggestion: "Performance task: ecc:benchmark-optimization-loop is a real Skill for this (ecc:react-performance if it's React-specific) - profile and find the actual bottleneck before changing code, if ecc is installed."
+    suggestion: "Performance task: invoke claude-code-guard-hooks:optimizing - establish a baseline and metric before changing code, not after."
   },
   {
     key: 'reviewing',
     pattern: /\b(review this|code review|review my|review the|check this code|audit this|look over this|pr review|pull request review)\b/i,
-    suggestion: "Review request: superpowers:requesting-code-review is a real Skill for this (ecc has no dedicated review Skill - only the ecc:code-review command / ecc:code-reviewer agent) - check quality/security before merging."
+    suggestion: "Review request: invoke claude-code-guard-hooks:reviewing - dispatch a reviewer focused on what this plugin's lint/format hooks can't catch (design, edge cases, missing pieces)."
   },
   {
     key: 'testing',
     pattern: /\b(write tests?|add tests?|test coverage|how do i test|unit tests?|write a test|increase coverage|test this)\b/i,
-    suggestion: "Testing task: superpowers:test-driven-development is a real Skill for write-tests-first (ecc:tdd-workflow / ecc:e2e-testing are ecc's equivalents), if installed."
+    suggestion: "Testing task: invoke claude-code-guard-hooks:testing - write the failing test first, watch it fail, then implement."
   },
   {
     key: 'evaluating',
     pattern: /\b(evaluate|compare|which is better|pros and cons|benchmark|which approach is best|trade-?offs?)\b/i,
-    suggestion: "Evaluation/comparison task: ecc:agent-eval or ecc:eval-harness are real Skills for this, if ecc is installed - otherwise state the comparison criteria explicitly before scoring the options."
+    suggestion: "Evaluation/comparison task: invoke claude-code-guard-hooks:evaluating - name the comparison criteria before scoring the options."
   },
   {
     key: 'planning',
     pattern: /\b(let'?s build|i want to build|help me build|design a system|new feature|from scratch)\b/i,
-    suggestion: "New build/feature: superpowers:writing-plans is a real Skill for laying out a spec before touching code (ecc:blueprint is ecc's equivalent), if installed."
+    suggestion: "New build/feature: invoke claude-code-guard-hooks:planning - lay out files, tasks, and interfaces before touching code."
   },
   {
     key: 'refactor',
     pattern: /\b(refactor|restructure|redesign the architecture|clean up this codebase)\b/i,
-    suggestion: "Refactor/restructure: ecc:orch-refine-code is a real Skill for behavior-preserving refactors, if ecc is installed - map existing patterns before changing them."
+    suggestion: "Refactor/restructure: invoke claude-code-guard-hooks:refactoring - confirm tests are green before touching structure, keep them green throughout."
   },
   {
     key: 'brainstorm',
     pattern: /\b(how should i|what'?s the best way|should i use|what do you think|not sure how|which approach|help me think)\b/i,
-    suggestion: "This looks open-ended: consider superpowers:brainstorming (or Ponytail's YAGNI ladder) before implementing - name the assumptions and alternatives first."
+    suggestion: "This looks open-ended: invoke claude-code-guard-hooks:brainstorming - explore intent and present a design before implementing."
   }
 ];
 
