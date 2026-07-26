@@ -31,15 +31,28 @@ const MAX_STDIN = 1024 * 1024;
 // Ordered: more specific signals first. Non-letter boundaries (not \b) so
 // matches still work inside contractions/punctuation.
 const TASK_PATTERNS = [
+  // Ordered most-specific-first: task-stage words (debug/review/test/
+  // evaluate/refactor) are checked before the generic brainstorm catch-all,
+  // so e.g. "how should I test this" hits testing, not brainstorm.
   {
     key: 'debugging',
     pattern: /\b(bug|error|exception|crash(?:e[sd])?|not working|doesn'?t work|broken|fails?|failing)\b/i,
     suggestion: "Sounds like a bug report: consider superpowers:systematic-debugging to root-cause it before patching, if superpowers is installed."
   },
   {
-    key: 'brainstorm',
-    pattern: /\b(how should i|what'?s the best way|should i use|what do you think|not sure how|which approach|help me think)\b/i,
-    suggestion: "This looks open-ended: consider superpowers:brainstorming (or Ponytail's YAGNI ladder) before implementing - name the assumptions and alternatives first."
+    key: 'reviewing',
+    pattern: /\b(review this|code review|review my|review the|check this code|audit this|look over this|pr review|pull request review)\b/i,
+    suggestion: "Review request: consider ecc:code-reviewer (or a language-specific reviewer, e.g. ecc:python-reviewer/go-reviewer/react-reviewer) to check quality/security before merging, if ecc is installed."
+  },
+  {
+    key: 'testing',
+    pattern: /\b(write tests?|add tests?|test coverage|how do i test|unit tests?|write a test|increase coverage|test this)\b/i,
+    suggestion: "Testing task: consider ecc:tdd-guide (write-tests-first) or ecc:e2e-runner for end-to-end coverage, if ecc is installed."
+  },
+  {
+    key: 'evaluating',
+    pattern: /\b(evaluate|compare|which is better|pros and cons|benchmark|which approach is best|trade-?offs?)\b/i,
+    suggestion: "Evaluation/comparison task: consider ecc:agent-evaluator, or state the comparison criteria explicitly before scoring the options."
   },
   {
     key: 'planning',
@@ -50,6 +63,11 @@ const TASK_PATTERNS = [
     key: 'refactor',
     pattern: /\b(refactor|restructure|redesign the architecture|clean up this codebase)\b/i,
     suggestion: "Refactor/restructure: consider ecc:code-architect or ecc:refactor-cleaner to map existing patterns before changing them, if ecc is installed."
+  },
+  {
+    key: 'brainstorm',
+    pattern: /\b(how should i|what'?s the best way|should i use|what do you think|not sure how|which approach|help me think)\b/i,
+    suggestion: "This looks open-ended: consider superpowers:brainstorming (or Ponytail's YAGNI ladder) before implementing - name the assumptions and alternatives first."
   }
 ];
 
