@@ -1086,6 +1086,22 @@ function destructiveBashMsg() {
   ].join('\n');
 }
 
+/**
+ * Combines the skill-invocation requirement with the per-file facts prompt
+ * into a single deny, so the session's first Edit/Write costs one deny/retry
+ * cycle instead of two (invoke skill + present facts happen in the same
+ * model turn). Reuses editGateMsg/writeGateMsg's text verbatim - splices in
+ * one line rather than duplicating the numbered fact list.
+ */
+function combinedSkillAndFactsMsg(toolName, filePath) {
+  const factsMsg = toolName === 'Edit' ? editGateMsg(filePath) : writeGateMsg(filePath);
+  const skillLine = `First, invoke the skill \`${VERIFICATION_SKILL_NAME}\` (Skill tool, skill: "${VERIFICATION_SKILL_NAME}") — it walks through verifying each fact below instead of asserting it from memory.`;
+  const lines = factsMsg.split('\n');
+  // lines: [0]='[Fact-Forcing Gate]', [1]='', [2]='Before creating/editing X, present these facts:'
+  lines.splice(2, 0, skillLine, '');
+  return lines.join('\n');
+}
+
 function skillRequiredMsg() {
   return [
     '[Fact-Forcing Gate]',
@@ -1178,8 +1194,18 @@ function run(rawInput) {
   if (isEditWriteTool && !inSubagent && !isChecked(SKILL_VERIFIED_SESSION_KEY)) {
     if (wasSkillInvoked(data.transcript_path, VERIFICATION_SKILL_NAME)) {
       markChecked(SKILL_VERIFIED_SESSION_KEY);
+    } else if ((toolName === 'Edit' || toolName === 'Write') && toolInput.file_path && !isClaudeSettingsPath(toolInput.file_path) && !isChecked(toolInput.file_path)) {
+      // Combine the skill requirement with this file's facts prompt into one
+      // deny (hemat: one deny/retry cycle instead of two for the session's
+      // first Edit/Write). Marks the file checked now so that once the
+      // skill is verified on retry, the per-file gate below allows straight
+      // through instead of asking the same facts twice.
+      const { ok } = markCheckedAndCountDenial(toolInput.file_path);
+      if (!ok) return allowWithStateWarning();
+      return denyResult(combinedSkillAndFactsMsg(toolName, toolInput.file_path));
     } else {
-      // Deliberately does NOT mark checked — re-verifies against the
+      // MultiEdit, no resolvable single file, or file already checked —
+      // deliberately does NOT mark checked here: re-verifies against the
       // transcript on every attempt until the skill is actually invoked,
       // so a bare retry cannot satisfy this the way it satisfies the
       // per-file gate below.

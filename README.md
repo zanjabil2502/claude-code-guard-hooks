@@ -61,11 +61,11 @@ This is enforced, not suggested - the agent cannot proceed with the edit without
 
 So before the very first Edit/Write/MultiEdit of a session, the gate now requires the [`gate-fact-verification`](skills/gate-fact-verification/SKILL.md) skill (bundled with this plugin) to actually have been invoked. It checks this by scanning the session transcript (`transcript_path`, provided in every hook's stdin payload) for a `Skill` tool_use call matching that skill name - not by trusting a retry:
 
-1. First Edit/Write of the session → denied, told to invoke `claude-code-guard-hooks:gate-fact-verification`.
-2. Model invokes the skill, retries → gate re-checks the transcript, finds the invocation, and falls through to the normal per-file fact-forcing gate (still denied once, as always, for that specific file).
-3. Every file after the first, for the rest of the session, skips the skill check (already verified) and goes straight to its own per-file gate.
+1. First Edit/Write of the session → denied once, with a **combined** message: invoke `claude-code-guard-hooks:gate-fact-verification` *and* this file's facts (items 1-6), in the same deny. (Hemat: this collapses what would otherwise be two separate deny/retry cycles - skill first, then facts - into one, at no cost to enforcement strength.)
+2. Model invokes the skill and answers the facts in the same turn, retries → gate finds the skill invocation in the transcript and the file already marked from step 1 → allowed straight through.
+3. Every file after the first, for the rest of the session, skips the skill check entirely (already verified) and goes through its own normal one-deny-then-allow per-file gate.
 
-Unlike the per-file `checked` flag, the skill-verification check does **not** mark itself satisfied until the transcript evidence is actually found - a bare retry with no skill invocation keeps getting denied.
+If the model retries without having invoked the skill, the combined deny is skipped in favor of the plain skill-required message (no facts repeated) until the skill actually shows up in the transcript - a bare retry alone never satisfies this the way it satisfies the per-file `checked` flag.
 
 ### Skill routing (hook → next task → skill)
 
