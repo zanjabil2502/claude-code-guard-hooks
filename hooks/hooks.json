@@ -227,6 +227,17 @@
         "hooks": [
           {
             "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/hooks/run-with-flags.js\" post:recap-marker scripts/hooks/post-edit-recap-marker.js standard,strict"
+          }
+        ],
+        "description": "Mark that at least one Edit/Write/MultiEdit happened this response, for the Stop-time recap nudge",
+        "id": "post:recap-marker"
+      },
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
             "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/hooks/run-with-flags.js\" post:eslint scripts/hooks/eslint-check.js standard,strict",
             "timeout": 20
           }
@@ -295,6 +306,28 @@
         ],
         "description": "Check for console.log in modified files after each response",
         "id": "stop:check-console-log"
+      },
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/hooks/run-with-flags.js\" stop:test-coverage scripts/hooks/stop-test-coverage.js standard,strict"
+          }
+        ],
+        "description": "Warn once if source files changed this response but no test-looking file was touched, across any language",
+        "id": "stop:test-coverage"
+      },
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/hooks/run-with-flags.js\" stop:recap-nudge scripts/hooks/stop-recap-nudge.js standard,strict"
+          }
+        ],
+        "description": "Suggest the recap skill (plain-language, bullet-point summary) when at least one file changed this response",
+        "id": "stop:recap-nudge"
       }
     ],
     "PreCompact": [

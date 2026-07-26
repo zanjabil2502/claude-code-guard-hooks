@@ -5,15 +5,15 @@
     "name": "zanjabil2502"
   },
   "metadata": {
-    "description": "Curated, high-signal subset of ECC's hooks plus 16 bundled Skills adapted from ECC/superpowers, routed automatically by task shape - no other plugin needed.",
-    "version": "1.2.0"
+    "description": "Curated, high-signal subset of ECC's hooks plus 17 bundled Skills adapted from ECC/superpowers, routed automatically by task shape - no other plugin needed.",
+    "version": "1.3.0"
   },
   "plugins": [
     {
       "name": "claude-code-guard-hooks",
       "source": "./",
-      "description": "Gateguard fact-forcing, suggest-compact, config-protection, MCP health checks, format/typecheck/lint for JS/TS/Python/Go/Rust/shell, and 16 bundled Skills (debugging, testing, reviewing, planning, security-review, yagni, simplicity, and more) routed automatically.",
-      "version": "1.2.0",
+      "description": "Gateguard fact-forcing, suggest-compact, config-protection, MCP health checks, format/typecheck/lint for JS/TS/Python/Go/Rust/shell, and 17 bundled Skills (debugging, testing, reviewing, planning, security-review, yagni, simplicity, recap, and more) routed automatically.",
+      "version": "1.3.0",
       "author": {
         "name": "zanjabil2502"
       },
