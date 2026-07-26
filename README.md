@@ -27,6 +27,7 @@ ECC ships ~887 skills, ~306 agents, and ~29 hooks. Analysis of real session hist
 | `session-start-bootstrap` | SessionStart | Loads prior context and detects the project's package manager |
 | `pre-compact` | PreCompact | Saves an LLM-generated state summary before context gets compacted |
 | `session-end-marker` | SessionEnd | Non-blocking session-end lifecycle marker |
+| `pre-edit-skill-router` | PreToolUse (Edit/Write/MultiEdit) | Non-blocking: looks up the edited file's extension in [`scripts/config/skill-map.json`](scripts/config/skill-map.json) and suggests a relevant skill/agent as `additionalContext` (once per extension per session) - the model decides whether to act on it |
 
 ### Gap-fill (not in ECC at all)
 
@@ -52,6 +53,10 @@ All lint/typecheck gap-fill hooks are best-effort: they silently no-op when the 
 - **Item 6** — Ponytail's "lazy code without its check is unfinished": any branch/loop/parser/money/security-relevant change must name one runnable check (assert-based test or small script) left behind.
 
 This is enforced, not suggested - the agent cannot proceed with the edit without addressing it. Karpathy's/Ponytail's remaining guidance (state assumptions up front, push back when a simpler approach exists, define verifiable success criteria for multi-step tasks) isn't mechanically checkable the same way at a single-file gate and is left to your project's CLAUDE.md / persona instructions.
+
+### Skill routing (hook → next task → skill)
+
+`pre-edit-skill-router` closes the loop between the guard layer and skill layer: when you edit a file, it checks [`scripts/config/skill-map.json`](scripts/config/skill-map.json) for that extension and injects a suggestion for which skill/agent fits the task (e.g. editing a `.py` file surfaces a Python-review suggestion). This is not a forced invocation - Claude Code hooks can't call a skill directly, only the model can - it's a non-blocking `additionalContext` nudge, the same mechanism `suggest-compact` already uses. The map ships with the plugin and is the same across every project you install it in; edit `skill-map.json` directly (or point `CCGH_SKILL_MAP_PATH` at your own copy) to match the skills/agents you actually have installed.
 
 ## What was deliberately left out
 
@@ -95,6 +100,7 @@ CCGH_GATEGUARD=off                # disable just the fact-forcing gate
 CCGH_DRY_RUN=1                    # preview which hooks would fire, without running them
 CCGH_DIFF_SIZE_EDIT_THRESHOLD=80  # lines before diff-size-nudge warns on an Edit (default: 80)
 CCGH_DIFF_SIZE_WRITE_THRESHOLD=200 # lines before diff-size-nudge warns on a Write (default: 200)
+CCGH_SKILL_MAP_PATH=/path/to/your/skill-map.json  # override the default extension->skill suggestion map
 ```
 
 `cargo clippy` runs on the whole crate (no reliable single-file mode), which can be slow on large Rust projects. If it's too slow, disable it with `CCGH_DISABLED_HOOKS=post:rust-clippy`.

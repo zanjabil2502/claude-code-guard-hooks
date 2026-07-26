@@ -1,0 +1,13 @@
+{
+  "_comment": "Extension -> suggested next-step guidance, injected as non-blocking additionalContext by pre-edit-skill-router.js. Edit freely, or point CCGH_SKILL_MAP_PATH at your own copy. Skill names are examples only (from commonly-installed plugins) - the model decides whether to invoke one.",
+  ".py": "Python file: consider a Python code-review skill/agent (PEP 8, type hints, idioms) before finishing, e.g. ecc:python-reviewer if installed.",
+  ".go": "Go file: consider a Go code-review skill/agent (idiomatic Go, error handling, concurrency) before finishing, e.g. ecc:go-reviewer if installed.",
+  ".rs": "Rust file: consider a Rust code-review skill/agent (ownership, lifetimes, unsafe usage) before finishing, e.g. ecc:rust-reviewer if installed.",
+  ".ts": "TypeScript file: consider a TS/JS code-review skill/agent (type safety, async correctness) before finishing, e.g. ecc:typescript-reviewer if installed.",
+  ".tsx": "React/TSX file: consider a React code-review skill/agent (hook correctness, render performance) before finishing, e.g. ecc:react-reviewer if installed.",
+  ".jsx": "React/JSX file: consider a React code-review skill/agent (hook correctness, render performance) before finishing, e.g. ecc:react-reviewer if installed.",
+  ".java": "Java file: consider a Java code-review skill/agent (layered architecture, concurrency) before finishing, e.g. ecc:java-reviewer if installed.",
+  ".sql": "SQL/migration file: consider a database-review skill/agent (query performance, migration safety) before finishing, e.g. ecc:database-reviewer if installed.",
+  ".sh": "Shell script: consider running shellcheck (already automated by this plugin's shellcheck-bash hook) and reviewing for quoting/injection issues.",
+  "security-sensitive": "Auth, payment, or credential-handling code: consider a security-review skill/agent (OWASP Top 10, secrets, injection) before finishing, e.g. ecc:security-reviewer if installed."
+}

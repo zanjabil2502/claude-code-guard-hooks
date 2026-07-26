@@ -69,6 +69,17 @@
         ],
         "description": "Fact-forcing gate: block first Edit/Write/MultiEdit per file and demand investigation (importers, data schemas, user instruction) before allowing",
         "id": "pre:edit-write:gateguard-fact-force"
+      },
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/hooks/run-with-flags.js\" pre:skill-router scripts/hooks/pre-edit-skill-router.js standard,strict"
+          }
+        ],
+        "description": "Non-blocking: suggest a relevant skill/agent based on the edited file's extension (scripts/config/skill-map.json), once per extension per session",
+        "id": "pre:skill-router"
       }
     ],
     "PostToolUse": [
