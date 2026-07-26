@@ -9,7 +9,7 @@
  * The act of investigation creates awareness that self-evaluation never did.
  *
  * Gates:
- *   - Edit/Write: list importers, affected API, verify data schemas, quote instruction, confirm minimum/surgical scope
+ *   - Edit/Write: list importers, affected API, verify data schemas, quote instruction, confirm minimum/surgical scope (reuse ladder + exceptions), name a runnable check for non-trivial logic
  *   - Bash (destructive): list targets, rollback plan, quote instruction
  *   - Bash (routine): quote current instruction (once per session)
  *
@@ -1020,11 +1020,12 @@ function editGateMsg(filePath) {
     '',
     `Before editing ${safe}, present these facts:`,
     '',
-    '1. List ALL files that import/require this file (search the tree — Glob/Grep, or find/grep via Bash)',
+    '1. List ALL files that import/require this file (search the tree — Glob/Grep, or find/grep via Bash). If this is a bug fix, confirm the fix belongs here — the shared location all callers route through — not scattered into individual call sites.',
     '2. List the public functions/classes affected by this change',
     '3. If this file reads/writes data files, show field names, structure, and date format (use redacted or synthetic values, not raw production data)',
     "4. Quote the user's current instruction verbatim",
-    '5. Confirm this is the minimum change: no speculative abstractions, no unrelated cleanup, every line traces to the instruction above. If a simpler approach exists, say so instead of proceeding.',
+    '5. Confirm this is the minimum change: no speculative abstractions, no unrelated cleanup, every line traces to the instruction above. If a simpler approach exists, say so instead of proceeding. Exception: do not strip input validation at trust boundaries, error handling that prevents data loss, or security/accessibility requirements for the sake of "simplicity".',
+    '6. If this touches a branch, loop, parser, or a money/security-relevant path, name the one runnable check (an assert-based test or small script) you will leave behind to verify it.',
     '',
     'Present the facts, then retry the same operation.'
   ].join('\n');
@@ -1038,10 +1039,11 @@ function writeGateMsg(filePath) {
     `Before creating ${safe}, present these facts:`,
     '',
     '1. Name the file(s) and line(s) that will call this new file',
-    '2. Confirm no existing file serves the same purpose (search the tree — Glob/Grep, or find/grep via Bash)',
+    '2. Confirm no existing file, stdlib function, native platform feature, or already-installed dependency already solves this (search the tree — Glob/Grep, or find/grep via Bash; check package.json/requirements for what is already available)',
     '3. If this file reads/writes data files, show field names, structure, and date format (use redacted or synthetic values, not raw production data)',
     "4. Quote the user's current instruction verbatim",
-    '5. Confirm this is the minimum change: no speculative abstractions, no unrelated cleanup, every line traces to the instruction above. If a simpler approach exists, say so instead of proceeding.',
+    '5. Confirm this is the minimum change: no speculative abstractions, no unrelated cleanup, every line traces to the instruction above. If a simpler approach exists, say so instead of proceeding. Exception: do not strip input validation at trust boundaries, error handling that prevents data loss, or security/accessibility requirements for the sake of "simplicity".',
+    '6. If this touches a branch, loop, parser, or a money/security-relevant path, name the one runnable check (an assert-based test or small script) you will leave behind to verify it.',
     '',
     'Present the facts, then retry the same operation.'
   ].join('\n');
@@ -1056,7 +1058,7 @@ function condensedGateMsg(action, filePath, ordinal) {
   const safe = sanitizePath(filePath);
   return (
     `[Fact-Forcing Gate] (denial #${ordinal} this session) First ${action} of ${safe}: ` +
-    "briefly state importers/callers, affected API, data schemas if any, the user's verbatim instruction, and confirm minimum/surgical scope, then retry. " +
+    "briefly state importers/callers, affected API, data schemas if any, the user's verbatim instruction, confirm minimum/surgical scope (reuse before writing new), and name a runnable check for any non-trivial logic, then retry. " +
     '(CCGH_GATEGUARD=off disables this gate.)'
   );
 }

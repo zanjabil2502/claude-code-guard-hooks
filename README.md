@@ -38,13 +38,15 @@ ECC ships ~887 skills, ~306 agents, and ~29 hooks. Analysis of real session hist
 
 All three gap-fill hooks are best-effort: they silently no-op when the underlying binary (`ruff`, `mypy`, `go`, `shellcheck`) isn't installed.
 
-### Karpathy guidelines, baked into the gate (not a separate skill)
+### Karpathy + Ponytail rules, baked into the gate (not a separate skill/persona)
 
-[andrej-karpathy-skills](https://github.com/multica-ai/andrej-karpathy-skills)' `karpathy-guidelines` skill (simplicity first, surgical changes, think before coding, goal-driven execution) was invoked explicitly only 3 times across 257 real sessions — it's easy to forget under context pressure since it's opt-in. `gateguard-fact-force` already blocks the first Edit/Write per file, so its 2 most checkable rules were folded directly into that blocking gate instead of left as a passive skill:
+[andrej-karpathy-skills](https://github.com/multica-ai/andrej-karpathy-skills)' `karpathy-guidelines` skill was invoked explicitly only 3 times across 257 real sessions — opt-in skills and always-on personas (like [Ponytail](https://github.com/DietrichGebert/ponytail)) are easy to forget under context pressure because nothing blocks the tool call if they're ignored. `gateguard-fact-force` already blocks the first Edit/Write per file, so the checkable subset of both were folded directly into that blocking gate:
 
-- **Simplicity First** and **Surgical Changes** now require an explicit item 5 in the fact-forcing prompt: *"Confirm this is the minimum change: no speculative abstractions, no unrelated cleanup, every line traces to the instruction above. If a simpler approach exists, say so instead of proceeding."*
+- **Item 2 (write) / Item 1 (edit)** — Ponytail's reuse ladder: confirm no existing file/stdlib function/native platform feature/already-installed dependency already solves this before writing anything new; for edits, confirm a bug fix targets the shared root cause (all callers), not one call site.
+- **Item 5** — Karpathy's Simplicity First + Surgical Changes: minimum change, no speculative abstractions, no unrelated cleanup, every line traces to the instruction. Carries Ponytail's explicit exception: don't strip input validation, error handling, security, or accessibility for the sake of "simplicity".
+- **Item 6** — Ponytail's "lazy code without its check is unfinished": any branch/loop/parser/money/security-relevant change must name one runnable check (assert-based test or small script) left behind.
 
-This is enforced, not suggested - the agent cannot proceed with the edit without addressing it. Karpathy's other two rules (Think Before Coding, Goal-Driven Execution) aren't mechanically checkable the same way and are left to your project's CLAUDE.md / persona instructions.
+This is enforced, not suggested - the agent cannot proceed with the edit without addressing it. Karpathy's/Ponytail's remaining guidance (state assumptions up front, push back when a simpler approach exists, define verifiable success criteria for multi-step tasks) isn't mechanically checkable the same way at a single-file gate and is left to your project's CLAUDE.md / persona instructions.
 
 ## What was deliberately left out
 
