@@ -24,6 +24,10 @@ A task is the smallest unit that carries its own test cycle. Each task:
 
 Copy the spec's project-wide requirements (version floors, naming rules, platform requirements) into the plan header once — every task inherits them implicitly, so they don't need repeating per task.
 
+## Save the plan
+
+Once the task list is final, invoke the `writing` skill to save it to `.docs/YYYY-MM-DD-<topic>-plan.md` before implementation starts — a plan that only exists in conversation is gone the moment context compacts.
+
 ## Ties into this plugin's hooks
 
 - `gateguard-fact-force` item 2 (write) asks for a YAGNI check before any new file — a plan built this way already answers it per-file.

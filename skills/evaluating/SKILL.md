@@ -14,6 +14,7 @@ license: MIT
 2. **Weight them if they conflict** — if two criteria pull in different directions, say which one wins and why, up front.
 3. **Score each option against each criterion** with evidence, not vibes — a benchmark number, a line count, an existing precedent in the codebase — not "feels cleaner".
 4. **State the trade-off explicitly** in the recommendation — no option wins on every axis; say what's being given up.
+5. **Save it if it's a real decision** — for a comparison that will inform later work, invoke the `writing` skill to save it to `.docs/YYYY-MM-DD-<topic>-evaluation.md`. Skip this for quick, low-stakes comparisons — see `yagni`.
 
 ## Red flags
 

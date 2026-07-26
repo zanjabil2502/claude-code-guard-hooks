@@ -72,7 +72,7 @@ If the model retries without having invoked the skill, the combined deny is skip
 
 ### Bundled skills + routing (hook → next task → this plugin's own skill)
 
-This plugin ships 13 of its own Skills (`skills/`) - not references to ECC/superpowers/Ponytail that may or may not be installed. Each was adapted from the best real match found in a full scan of ECC (277 Skills), superpowers (13 Skills), and Ponytail (6 Skills, all Ponytail-specific), condensed, and rewritten to reference this plugin's own hooks explicitly (e.g. `testing` tells you it satisfies `stop-test-coverage`; `reviewing` tells you which hooks already caught formatting/lint so you don't re-litigate them). Two hooks route to them automatically, aimed at vibe coders with a dev background and brainstorm-first builders - whatever shape the task takes, a relevant skill surfaces at the right moment instead of sitting unused in a library nobody browses:
+This plugin ships 16 of its own Skills (`skills/`) - not references to ECC/superpowers/Ponytail that may or may not be installed. Each was adapted from the best real match found in a full scan of ECC (277 Skills), superpowers (13 Skills), and Ponytail (6 Skills, all Ponytail-specific), condensed, and rewritten to reference this plugin's own hooks explicitly (e.g. `testing` tells you it satisfies `stop-test-coverage`; `reviewing` tells you which hooks already caught formatting/lint so you don't re-litigate them). Two hooks route to them automatically, aimed at vibe coders with a dev background and brainstorm-first builders - whatever shape the task takes, a relevant skill surfaces at the right moment instead of sitting unused in a library nobody browses:
 
 - **`user-prompt-skill-router`** (`UserPromptSubmit`) — inspects the raw prompt text for task-shape signals *before any file is touched*, covering the full dev-lifecycle, not just building. Checked in this order (specific task-stage words before the generic brainstorm catch-all), firing once per category per session:
 
@@ -95,7 +95,15 @@ Neither is a forced invocation - Claude Code hooks can't call a skill directly, 
 
 Two of the 13 Skills aren't wired to either router: `claude-code-guard-hooks:gate-fact-verification` (invoked by the gate itself, see above) and `claude-code-guard-hooks:verifying` (adapted from superpowers:verification-before-completion), not currently wired to a router category - invoke it directly before any "done"/"fixed"/"passing" claim. It's the natural pair to `stop-test-coverage`: that hook checks a test was *touched*, this skill is the discipline for actually *running* it before claiming success.
 
-**Provenance**: `debugging` ← superpowers:systematic-debugging · `exploring` ← ecc:search-first + ecc:codebase-onboarding + Ponytail's YAGNI ladder (rung 0, added explicitly - the ecc skills only covered the reuse-search rungs, not "should this exist at all") · `planning` ← superpowers:writing-plans · `brainstorming` ← superpowers:brainstorming · `reviewing` ← superpowers:requesting-code-review · `testing` ← superpowers:test-driven-development · `verifying` ← superpowers:verification-before-completion · `refactoring` ← ecc:orch-refine-code · `optimizing` ← ecc:benchmark-optimization-loop · `security-review` ← ecc:security-review (504 lines condensed to a checklist) · `evaluating` and `documenting` are original to this plugin (no strong existing match found).
+**Provenance**: `debugging` ← superpowers:systematic-debugging · `exploring` ← ecc:search-first + ecc:codebase-onboarding · `planning` ← superpowers:writing-plans · `brainstorming` ← superpowers:brainstorming · `reviewing` ← superpowers:requesting-code-review · `testing` ← superpowers:test-driven-development · `verifying` ← superpowers:verification-before-completion · `refactoring` ← ecc:orch-refine-code · `optimizing` ← ecc:benchmark-optimization-loop · `security-review` ← ecc:security-review (504 lines condensed to a checklist) · `evaluating` and `documenting` are original to this plugin (no strong existing match found).
+
+### Strict skills: `yagni`, `simplicity`, `writing`
+
+Three more Skills, written in the same Iron-Law style as `debugging`/`testing`/`verifying` rather than as prose advice, directly referenced by the gate itself:
+
+- **`yagni`** (Ponytail's ladder, rung 0) — the strict test for "should this exist at all," split out of `exploring` into its own skill since it's a distinct, prior question from the reuse-ladder search. `gateguard-fact-force` item 2 now names it directly (`"see the yagni skill for the strict test"`).
+- **`simplicity`** (Karpathy's Simplicity First + Surgical Changes, Ponytail's exceptions) — the strict test for scope and abstraction. `gateguard-fact-force` item 5 names it directly the same way.
+- **`writing`** — not a coding skill: the habit of saving `brainstorming`/`planning`/`exploring`/`evaluating` output to `.docs/YYYY-MM-DD-<topic>-<kind>.md` in the project instead of leaving a design or plan only in conversation, where it's gone the moment context compacts. All four of those skills now end with an explicit "save it" step that invokes `writing`.
 
 ## What was deliberately left out
 

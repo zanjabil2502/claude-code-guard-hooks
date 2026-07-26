@@ -1033,7 +1033,7 @@ function editGateMsg(filePath) {
     '2. List the public functions/classes affected by this change',
     '3. If this file reads/writes data files, show field names, structure, and date format (use redacted or synthetic values, not raw production data)',
     "4. Quote the user's current instruction verbatim",
-    '5. Confirm this is the minimum change: no speculative abstractions, no unrelated cleanup, every line traces to the instruction above. If a simpler approach exists, say so instead of proceeding. Exception: do not strip input validation at trust boundaries, error handling that prevents data loss, or security/accessibility requirements for the sake of "simplicity".',
+    '5. Confirm this is the minimum change (see the `simplicity` skill for the strict test): no speculative abstractions, no unrelated cleanup, every line traces to the instruction above. If a simpler approach exists, say so instead of proceeding. Exception: do not strip input validation at trust boundaries, error handling that prevents data loss, or security/accessibility requirements for the sake of "simplicity".',
     '6. If this touches a branch, loop, parser, or a money/security-relevant path, name the one runnable check (an assert-based test or small script) you will leave behind to verify it.',
     '',
     'Present the facts, then retry the same operation.'
@@ -1048,10 +1048,10 @@ function writeGateMsg(filePath) {
     `Before creating ${safe}, present these facts:`,
     '',
     '1. Name the file(s) and line(s) that will call this new file',
-    '2. YAGNI first: is this file/feature actually needed for the instruction above, or speculative ("in case it\'s needed later")? If speculative, stop here and say so in one line instead of proceeding. If needed: confirm no existing file, stdlib function, native platform feature, or already-installed dependency already solves it (search the tree — Glob/Grep, or find/grep via Bash; check package.json/requirements for what is already available)',
+    '2. YAGNI first (see the `yagni` skill for the strict test): is this file/feature actually needed for the instruction above, or speculative ("in case it\'s needed later")? If speculative, stop here and say so in one line instead of proceeding. If needed: confirm no existing file, stdlib function, native platform feature, or already-installed dependency already solves it (search the tree — Glob/Grep, or find/grep via Bash; check package.json/requirements for what is already available)',
     '3. If this file reads/writes data files, show field names, structure, and date format (use redacted or synthetic values, not raw production data)',
     "4. Quote the user's current instruction verbatim",
-    '5. Confirm this is the minimum change: no speculative abstractions, no unrelated cleanup, every line traces to the instruction above. If a simpler approach exists, say so instead of proceeding. Exception: do not strip input validation at trust boundaries, error handling that prevents data loss, or security/accessibility requirements for the sake of "simplicity".',
+    '5. Confirm this is the minimum change (see the `simplicity` skill for the strict test): no speculative abstractions, no unrelated cleanup, every line traces to the instruction above. If a simpler approach exists, say so instead of proceeding. Exception: do not strip input validation at trust boundaries, error handling that prevents data loss, or security/accessibility requirements for the sake of "simplicity".',
     '6. If this touches a branch, loop, parser, or a money/security-relevant path, name the one runnable check (an assert-based test or small script) you will leave behind to verify it.',
     '',
     'Present the facts, then retry the same operation.'

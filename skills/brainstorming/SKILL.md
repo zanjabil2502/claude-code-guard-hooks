@@ -15,6 +15,7 @@ license: MIT
 3. **Propose 2-3 approaches** with trade-offs, lead with a recommendation.
 4. **Present the design** in sections scaled to complexity — a few sentences for something small, more for something nuanced. Check in after each section.
 5. **Get approval before implementing.**
+6. **Save it** — invoke the `writing` skill to save the approved design to `.docs/YYYY-MM-DD-<topic>-design.md`, then hand off to `planning`.
 
 ## Ties into this plugin's hooks
 

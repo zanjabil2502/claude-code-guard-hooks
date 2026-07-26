@@ -6,13 +6,9 @@ license: MIT
 
 # Exploring
 
-**Core principle:** this is the practical "how" for `gateguard-fact-force` item 2 (write) — that gate *asks* you to answer YAGNI first, then confirm no reuse exists; this skill is the checklist for actually working through both.
+**Core principle:** this is the practical "how" for `gateguard-fact-force` item 2 (write) — that gate *asks* you to answer YAGNI first, then confirm no reuse exists. Run the `yagni` skill's strict test first; if it passes ("yes, this needs to exist"), come back here for the reuse ladder below.
 
-## Rung 0: YAGNI — does this need to exist at all?
-
-Before any reuse search: is this file/function/abstraction actually required by the instruction, or speculative ("might need it later", "in case config changes", "for flexibility")? If speculative, stop here — say so in one line instead of proceeding. Don't spend time searching for reuse of something that shouldn't be written in the first place.
-
-## Reuse ladder (only if rung 0 says "yes, needed" — check in order, stop at the first rung that holds)
+## Reuse ladder (only after `yagni` passes — check in order, stop at the first rung that holds)
 
 1. **Existing code in this repo** — Grep for the feature/function name, its likely synonyms, and the file basename. Read what's there before assuming it doesn't exist.
 2. **Stdlib** — does the language's standard library already do this?
@@ -26,6 +22,7 @@ Before any reuse search: is this file/function/abstraction actually required by 
 - Map the architecture: what talks to what, where's the data layer, where's the boundary between layers.
 - Note conventions already in use (naming, error handling, test structure) — match them, don't introduce new ones.
 - List anything that looks unusual or fragile — surface it, don't silently work around it.
+- For a genuine first-time onboarding (not a quick lookup), invoke the `writing` skill to save findings to `.docs/YYYY-MM-DD-<topic>-exploration.md` before starting the actual change.
 
 ## Ties into this plugin's hooks
 
