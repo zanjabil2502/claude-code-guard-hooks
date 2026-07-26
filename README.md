@@ -74,21 +74,23 @@ Two hooks close the loop between the guard layer and skill layer, aimed at vibe 
 
 - **`user-prompt-skill-router`** (`UserPromptSubmit`) — inspects the raw prompt text for task-shape signals *before any file is touched*, covering the full dev-lifecycle, not just building. Checked in this order (specific task-stage words before the generic brainstorm catch-all), firing once per category per session:
 
-  | Signal | Suggests |
+  | Signal | Suggests (verified real Skill names, not agents/commands - see below) |
   |---|---|
   | bug report ("...throwing an error") | `superpowers:systematic-debugging` |
-  | exploration ("explore this codebase", "how does X work") | `ecc:code-explorer` / the `Explore` agent |
-  | documentation ("write docs for...") | `ecc:doc-updater` |
-  | performance ("this is too slow...") | `ecc:performance-optimizer` |
-  | review request ("review this PR") | `ecc:code-reviewer` (or a language-specific reviewer) |
-  | testing task ("write tests for...") | `ecc:tdd-guide` / `ecc:e2e-runner` |
-  | comparison ("which is better...") | `ecc:agent-evaluator` |
-  | new build ("let's build...") | `ecc:planner` / `ecc:architect` |
-  | refactor request | `ecc:code-architect` / `ecc:refactor-cleaner` |
+  | exploration ("explore this codebase", "how does X work") | `ecc:codebase-onboarding` / `ecc:search-first` |
+  | documentation ("write docs for...") | no dedicated ecc Skill - `ecc:update-docs` is a command, not a Skill |
+  | performance ("this is too slow...") | `ecc:benchmark-optimization-loop` |
+  | review request ("review this PR") | `superpowers:requesting-code-review` (ecc has no dedicated review Skill - only the `ecc:code-review` command / `ecc:code-reviewer` agent) |
+  | testing task ("write tests for...") | `superpowers:test-driven-development` (or ecc's `ecc:tdd-workflow` / `ecc:e2e-testing`) |
+  | comparison ("which is better...") | `ecc:agent-eval` / `ecc:eval-harness` |
+  | new build ("let's build...") | `superpowers:writing-plans` (or ecc's `ecc:blueprint`) |
+  | refactor request | `ecc:orch-refine-code` |
   | genuinely open-ended question ("how should I...") | `superpowers:brainstorming` |
-- **`pre-edit-skill-router`** (`PreToolUse`, Edit/Write/MultiEdit) — once you're editing an actual file, checks [`scripts/config/skill-map.json`](scripts/config/skill-map.json) for that extension *and* for security-sensitive path segments (`auth`, `payment`, `credential`, `token`, etc.) and suggests a language- or security-review skill/agent. Fires once per extension and once for the security-sensitive category, per session.
+- **`pre-edit-skill-router`** (`PreToolUse`, Edit/Write/MultiEdit) — once you're editing an actual file, checks [`scripts/config/skill-map.json`](scripts/config/skill-map.json) for that extension *and* for security-sensitive path segments (`auth`, `payment`, `credential`, `token`, etc.) and suggests a language Skill (e.g. `ecc:python-patterns`) or, for security-sensitive paths, the real `ecc:security-review` Skill. Fires once per extension and once for the security-sensitive category, per session.
 
 Neither is a forced invocation - Claude Code hooks can't call a skill directly, only the model can - both are non-blocking `additionalContext` nudges, the same mechanism `suggest-compact` already uses. Both maps ship with the plugin and are the same across every project you install it in; edit `skill-map.json` directly (or point `CCGH_SKILL_MAP_PATH` at your own copy) or the `TASK_PATTERNS` array in `user-prompt-skill-router.js` to match the skills/agents you actually have installed.
+
+**A note on accuracy**: ECC ships three parallel systems under similar names - real Skills (`skills/*/SKILL.md`, invoked via the `Skill` tool), slash commands (`commands/*.md`), and agents (`agents/*.md`, invoked via `Task`/subagent_type, e.g. `ecc:python-reviewer`). Only Skills are what the `Skill` tool can actually invoke; a suggestion naming a command or agent means "run this command" or "dispatch this subagent," not "call Skill()". The suggestions above call this out explicitly wherever the best fit is a command/agent rather than a Skill.
 
 ## What was deliberately left out
 
