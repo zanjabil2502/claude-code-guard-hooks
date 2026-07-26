@@ -34,9 +34,14 @@ ECC ships ~887 skills, ~306 agents, and ~29 hooks. Analysis of real session hist
 |---|---|---|
 | `python-typecheck` | PostToolUse (Edit/Write/MultiEdit) | `ruff check` (and `mypy` if configured) on edited `.py` files — ECC's `quality-gate` only formats Python, never typechecks it |
 | `go-vet` | PostToolUse (Edit/Write/MultiEdit) | `go vet` scoped to the edited file's package — ECC's `quality-gate` only runs `gofmt` on Go, never vets it |
+| `golangci-lint` | PostToolUse (Edit/Write/MultiEdit) | `golangci-lint run` on the edited file's package — the stricter, big-tech-standard linter tier above `go vet` |
 | `shellcheck-bash` | PostToolUse (Edit/Write/MultiEdit) | `shellcheck` on edited `.sh`/`.bash` files — ECC has no shell linting at all |
+| `eslint-check` | PostToolUse (Edit/Write/MultiEdit) | ESLint on edited JS/TS files — ECC's `quality-gate`/`stop-format-typecheck` only format and typecheck, never lint |
+| `rust-clippy` | PostToolUse (Edit/Write/MultiEdit) | `cargo clippy` on the edited file's crate — ECC has no Rust coverage at all |
+| `diff-size-nudge` | PostToolUse (Edit/Write/MultiEdit) | Warns when a single Edit/Write/MultiEdit looks larger than a surgical change should be (Ponytail: "shortest working diff wins") |
+| `post-edit-source-tracker` + `stop-test-coverage` | PostToolUse + Stop | Tracks edited source files across languages; at Stop, warns once if source changed but no test-looking file was touched this response (Karpathy's Goal-Driven Execution / Ponytail's "lazy code without its check is unfinished") |
 
-All three gap-fill hooks are best-effort: they silently no-op when the underlying binary (`ruff`, `mypy`, `go`, `shellcheck`) isn't installed.
+All lint/typecheck gap-fill hooks are best-effort: they silently no-op when the underlying binary (`ruff`, `mypy`, `go`, `golangci-lint`, `shellcheck`, `eslint`, `cargo`) isn't installed or configured. `diff-size-nudge` and `stop-test-coverage` never depend on external tools — pure JS heuristics, always active.
 
 ### Karpathy + Ponytail rules, baked into the gate (not a separate skill/persona)
 
@@ -88,7 +93,11 @@ CCGH_HOOK_PROFILE=standard        # minimal | standard | strict (default: standa
 CCGH_DISABLED_HOOKS=post:go-vet,post:shellcheck   # comma-separated hook ids to turn off
 CCGH_GATEGUARD=off                # disable just the fact-forcing gate
 CCGH_DRY_RUN=1                    # preview which hooks would fire, without running them
+CCGH_DIFF_SIZE_EDIT_THRESHOLD=80  # lines before diff-size-nudge warns on an Edit (default: 80)
+CCGH_DIFF_SIZE_WRITE_THRESHOLD=200 # lines before diff-size-nudge warns on a Write (default: 200)
 ```
+
+`cargo clippy` runs on the whole crate (no reliable single-file mode), which can be slow on large Rust projects. If it's too slow, disable it with `CCGH_DISABLED_HOOKS=post:rust-clippy`.
 
 Hook ids match the `id` field in [`hooks/hooks.json`](hooks/hooks.json).
 

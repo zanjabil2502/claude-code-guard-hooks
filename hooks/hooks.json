@@ -165,6 +165,64 @@
         ],
         "description": "Gap-fill: shellcheck on edited .sh/.bash files - ecc has no shell linting at all",
         "id": "post:shellcheck"
+      },
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/hooks/run-with-flags.js\" post:diff-size-nudge scripts/hooks/diff-size-nudge.js standard,strict"
+          }
+        ],
+        "description": "Ponytail gap-fill: warn when a single Edit/Write/MultiEdit looks larger than a surgical change should be",
+        "id": "post:diff-size-nudge"
+      },
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/hooks/run-with-flags.js\" post:source-tracker scripts/hooks/post-edit-source-tracker.js standard,strict"
+          }
+        ],
+        "description": "Accumulate edited source file paths (any language) for the Stop-time test-coverage nudge",
+        "id": "post:source-tracker"
+      },
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/hooks/run-with-flags.js\" post:eslint scripts/hooks/eslint-check.js standard,strict",
+            "timeout": 20
+          }
+        ],
+        "description": "Gap-fill: ESLint on edited JS/TS files - quality-gate only formats, never lints",
+        "id": "post:eslint"
+      },
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/hooks/run-with-flags.js\" post:golangci-lint scripts/hooks/golangci-lint.js standard,strict",
+            "timeout": 30
+          }
+        ],
+        "description": "Gap-fill: golangci-lint on edited Go files - stricter than go vet alone",
+        "id": "post:golangci-lint"
+      },
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/hooks/run-with-flags.js\" post:rust-clippy scripts/hooks/rust-clippy.js standard,strict",
+            "timeout": 45
+          }
+        ],
+        "description": "Gap-fill: cargo clippy on edited Rust files - no Rust coverage existed before",
+        "id": "post:rust-clippy"
       }
     ],
     "PostToolUseFailure": [
