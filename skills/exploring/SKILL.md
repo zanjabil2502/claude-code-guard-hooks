@@ -6,9 +6,13 @@ license: MIT
 
 # Exploring
 
-**Core principle:** this is the practical "how" for `gateguard-fact-force`'s reuse ladder (item 2 write / item 1 edit) — that gate *asks* you to confirm no reuse exists; this skill is the checklist for actually finding out.
+**Core principle:** this is the practical "how" for `gateguard-fact-force` item 2 (write) — that gate *asks* you to answer YAGNI first, then confirm no reuse exists; this skill is the checklist for actually working through both.
 
-## Reuse ladder (check in order, stop at the first rung that holds)
+## Rung 0: YAGNI — does this need to exist at all?
+
+Before any reuse search: is this file/function/abstraction actually required by the instruction, or speculative ("might need it later", "in case config changes", "for flexibility")? If speculative, stop here — say so in one line instead of proceeding. Don't spend time searching for reuse of something that shouldn't be written in the first place.
+
+## Reuse ladder (only if rung 0 says "yes, needed" — check in order, stop at the first rung that holds)
 
 1. **Existing code in this repo** — Grep for the feature/function name, its likely synonyms, and the file basename. Read what's there before assuming it doesn't exist.
 2. **Stdlib** — does the language's standard library already do this?
