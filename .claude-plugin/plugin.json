@@ -1,0 +1,21 @@
+{
+  "name": "claude-code-guard-hooks",
+  "version": "1.0.0",
+  "description": "Curated, high-signal subset of ECC's hooks (gateguard fact-forcing, suggest-compact, config-protection, MCP health checks, format/typecheck, and more) plus gap-fill checks ECC never shipped (Python typecheck, Go vet, shellcheck) - without the 887-skill/306-agent bloat.",
+  "author": {
+    "name": "zanjabil2502"
+  },
+  "homepage": "https://github.com/zanjabil2502/claude-code-guard-hooks",
+  "repository": "https://github.com/zanjabil2502/claude-code-guard-hooks",
+  "license": "MIT",
+  "keywords": [
+    "claude-code",
+    "hooks",
+    "gateguard",
+    "quality-gate",
+    "typecheck",
+    "shellcheck",
+    "mcp-health",
+    "automation"
+  ]
+}

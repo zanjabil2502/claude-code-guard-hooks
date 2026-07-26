@@ -1,0 +1,33 @@
+{
+  "name": "claude-code-guard-hooks",
+  "id": "claude-code-guard-hooks",
+  "owner": {
+    "name": "zanjabil2502"
+  },
+  "metadata": {
+    "description": "Curated, high-signal subset of ECC's hooks plus gap-fill checks ECC never shipped, without the 887-skill/306-agent bloat.",
+    "version": "1.0.0"
+  },
+  "plugins": [
+    {
+      "name": "claude-code-guard-hooks",
+      "source": "./",
+      "description": "Gateguard fact-forcing, suggest-compact, config-protection, MCP health checks, format/typecheck for JS/TS/Python/Go, shellcheck, and more.",
+      "version": "1.0.0",
+      "author": {
+        "name": "zanjabil2502"
+      },
+      "keywords": [
+        "claude-code",
+        "hooks",
+        "gateguard",
+        "quality-gate",
+        "typecheck",
+        "shellcheck",
+        "mcp-health",
+        "automation"
+      ],
+      "category": "workflow"
+    }
+  ]
+}

@@ -1,0 +1,87 @@
+# claude-code-guard-hooks
+
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
+A curated, high-signal subset of [ECC](https://github.com/affaan-m/ECC)'s hooks for [Claude Code](https://claude.com/claude-code), plus a few gap-fill checks ECC never shipped, without the 887-skill / 306-agent bloat.
+
+## Why this exists
+
+ECC ships ~887 skills, ~306 agents, and ~29 hooks. Analysis of real session history (257 transcripts) showed the skill/agent library is almost never invoked explicitly (single digits, total, across all sessions), while a small set of *hooks* fire thousands of times and do real, load-bearing work: fact-forcing gates before edits, MCP health checks, config protection, format/typecheck batching. This repo extracts exactly that working set, drops the hooks that turned out to be no-ops or dead weight, and adds three checks ECC's own tooling was missing.
+
+## What's included
+
+| Hook | Event | What it does |
+|---|---|---|
+| `gateguard-fact-force` | PreToolUse (Edit/Write/MultiEdit) | Blocks the first Edit/Write per file and demands investigation (importers, existing duplicates, data schema, user instruction) before allowing it |
+| `suggest-compact` | PreToolUse (Edit/Write) | Suggests `/compact` at accurate context-usage thresholds |
+| `config-protection` | PreToolUse (Write/Edit/MultiEdit) | Blocks modifications to linter/formatter config files; steers the agent to fix code instead of weakening configs |
+| `pre-bash-dispatcher` | PreToolUse (Bash) | Consolidated Bash preflight: tmux reminders, git push reminders, commit quality, gateguard |
+| `mcp-health-check` | PreToolUse/PostToolUse/PostToolUseFailure (`*`) | Checks MCP server health before calls, blocks unhealthy servers, tracks failures, attempts reconnect |
+| `quality-gate` | PostToolUse (Edit/Write/MultiEdit) | Formats non-JS/TS files on edit: Biome/Prettier for json/md, `gofmt` for Go, `ruff format` for Python |
+| `design-quality-check` | PostToolUse (Edit/Write/MultiEdit) | Warns when frontend edits drift toward generic, template-looking UI |
+| `post-edit-accumulator` | PostToolUse (Edit/Write/MultiEdit) | Records edited JS/TS files for a single batched format+typecheck at Stop |
+| `post-edit-console-warn` | PostToolUse (Edit) | Warns about `console.log` left in edited files |
+| `stop-format-typecheck` | Stop | Batch-formats and typechecks (`tsc`) all JS/TS files touched this response |
+| `check-console-log` | Stop | Final sweep for `console.log` across modified files |
+| `doc-file-warning` | PreToolUse (Write) | Warns about non-standard documentation files |
+| `session-start-bootstrap` | SessionStart | Loads prior context and detects the project's package manager |
+| `pre-compact` | PreCompact | Saves an LLM-generated state summary before context gets compacted |
+| `session-end-marker` | SessionEnd | Non-blocking session-end lifecycle marker |
+
+### Gap-fill (not in ECC at all)
+
+| Hook | Event | What it does |
+|---|---|---|
+| `python-typecheck` | PostToolUse (Edit/Write/MultiEdit) | `ruff check` (and `mypy` if configured) on edited `.py` files — ECC's `quality-gate` only formats Python, never typechecks it |
+| `go-vet` | PostToolUse (Edit/Write/MultiEdit) | `go vet` scoped to the edited file's package — ECC's `quality-gate` only runs `gofmt` on Go, never vets it |
+| `shellcheck-bash` | PostToolUse (Edit/Write/MultiEdit) | `shellcheck` on edited `.sh`/`.bash` files — ECC has no shell linting at all |
+
+All three gap-fill hooks are best-effort: they silently no-op when the underlying binary (`ruff`, `mypy`, `go`, `shellcheck`) isn't installed.
+
+## What was deliberately left out
+
+- `cost-tracker`, `ecc-context-monitor` — confirmed false-positive/inaccurate in practice
+- `governance-capture` — gated behind `ECC_GOVERNANCE_CAPTURE=1` in upstream ECC and effectively never enabled; fired thousands of times as a pure no-op
+- `desktop-notify` — better handled by your own notification script
+- `observe-runner`, `evaluate-session`, `ecc-metrics-bridge`, `session-activity-tracker`, `post-bash-dispatcher` — internal telemetry for ECC's own learning loop with no output back to the user
+
+## Install
+
+Add this repo as a marketplace, then enable the plugin:
+
+```bash
+claude plugin marketplace add zanjabil2502/claude-code-guard-hooks
+claude plugin install claude-code-guard-hooks@claude-code-guard-hooks
+```
+
+Or manually, in `~/.claude/settings.json`:
+
+```json
+{
+  "extraKnownMarketplaces": {
+    "claude-code-guard-hooks": {
+      "source": { "source": "github", "repo": "zanjabil2502/claude-code-guard-hooks" }
+    }
+  },
+  "enabledPlugins": {
+    "claude-code-guard-hooks@claude-code-guard-hooks": true
+  }
+}
+```
+
+## Configuration
+
+All hooks share a common flag system (independent from ECC's own `ECC_*` variables, so both can be installed side by side without interfering with each other):
+
+```bash
+CCGH_HOOK_PROFILE=standard        # minimal | standard | strict (default: standard)
+CCGH_DISABLED_HOOKS=post:go-vet,post:shellcheck   # comma-separated hook ids to turn off
+CCGH_GATEGUARD=off                # disable just the fact-forcing gate
+CCGH_DRY_RUN=1                    # preview which hooks would fire, without running them
+```
+
+Hook ids match the `id` field in [`hooks/hooks.json`](hooks/hooks.json).
+
+## License
+
+Released under the [MIT License](LICENSE). Hook implementations adapted from [ECC](https://github.com/affaan-m/ECC) (also MIT-licensed).
