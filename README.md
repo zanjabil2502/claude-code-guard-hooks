@@ -41,7 +41,9 @@ ECC ships ~887 skills, ~306 agents, and ~29 hooks. Analysis of real session hist
 | `eslint-check` | PostToolUse (Edit/Write/MultiEdit) | ESLint on edited JS/TS files — ECC's `quality-gate`/`stop-format-typecheck` only format and typecheck, never lint |
 | `rust-clippy` | PostToolUse (Edit/Write/MultiEdit) | `cargo clippy` on the edited file's crate — ECC has no Rust coverage at all |
 | `diff-size-nudge` | PostToolUse (Edit/Write/MultiEdit) | Warns when a single Edit/Write/MultiEdit looks larger than a surgical change should be (Ponytail: "shortest working diff wins") |
-| `post-edit-source-tracker` + `stop-test-coverage` | PostToolUse + Stop | Tracks edited source files across languages; at Stop, warns once if source changed but no test-looking file was touched this response (Karpathy's Goal-Driven Execution / Ponytail's "lazy code without its check is unfinished") |
+| `post-edit-source-tracker` + `stop-test-coverage` | PostToolUse + Stop | Tracks edited source files across languages; at Stop, warns once if source changed but no test-looking file was touched this response - and to invoke `claude-code-guard-hooks:verifying` before claiming the response is done (Karpathy's Goal-Driven Execution / Ponytail's "lazy code without its check is unfinished") |
+| `dependency-audit` | PostToolUse (Edit/Write/MultiEdit) | Runs `npm audit`/`pip-audit`/`cargo audit`/`govulncheck` when a dependency manifest (`package.json`, `requirements.txt`, `Cargo.toml`, `go.mod`, and their lockfiles) is edited - no other hook here checks the supply chain |
+| `a11y-check` | PostToolUse (Edit/Write/MultiEdit) | 4 cheap regex heuristics on edited `.jsx`/`.tsx`/`.html` (missing `alt`, unlabeled `<input>`/icon-only `<button>`, clickable `<div>` without a `role`) - `design-quality-check` flags generic UI, not accessibility |
 
 All lint/typecheck gap-fill hooks are best-effort: they silently no-op when the underlying binary (`ruff`, `mypy`, `go`, `golangci-lint`, `shellcheck`, `eslint`, `cargo`) isn't installed or configured. `diff-size-nudge` and `stop-test-coverage` never depend on external tools — pure JS heuristics, always active.
 
@@ -77,6 +79,7 @@ This plugin ships 13 of its own Skills (`skills/`) - not references to ECC/super
   | Signal | Suggests |
   |---|---|
   | bug report ("...throwing an error") | `claude-code-guard-hooks:debugging` |
+  | auth/payment/credentials ("implement login", "add payment") | `claude-code-guard-hooks:security-review` - checked before exploring, since it matters most before the first line is written |
   | exploration ("explore this codebase", "how does X work") | `claude-code-guard-hooks:exploring` |
   | documentation ("write docs for...") | `claude-code-guard-hooks:documenting` |
   | performance ("this is too slow...") | `claude-code-guard-hooks:optimizing` |

@@ -40,6 +40,11 @@ const TASK_PATTERNS = [
     suggestion: "Sounds like a bug report: invoke claude-code-guard-hooks:debugging to root-cause it before patching."
   },
   {
+    key: 'security',
+    pattern: /\b(implement (auth|authentication|authorization|login|payment|billing)|add (login|auth|payment|checkout)|handle (credentials|passwords|payment)|user passwords|api keys?|oauth|jwt tokens?|webhook)\b/i,
+    suggestion: "This touches auth/payment/credentials: invoke claude-code-guard-hooks:security-review before implementing - the OWASP checklist matters more before the first line of this than after."
+  },
+  {
     key: 'exploring',
     pattern: /\b(explore this|explore the|understand this codebase|understand how|how does .* work|where is .* defined|walk me through|explain this codebase|trace the flow|map out this)\b/i,
     suggestion: "Exploration/understanding task: invoke claude-code-guard-hooks:exploring - map the architecture and check the reuse ladder before changing anything."

@@ -50,7 +50,8 @@ function run(rawInput) {
     const preview = sourceFiles.slice(0, 5).join(', ') + (sourceFiles.length > 5 ? `, +${sourceFiles.length - 5} more` : '');
     log(
       `[TestCoverage] ${sourceFiles.length} source file(s) changed this response, no test file touched: ${preview}\n` +
-      '[TestCoverage] If any of this covered a branch, loop, parser, or a money/security path, consider adding or updating a test.'
+      '[TestCoverage] If any of this covered a branch, loop, parser, or a money/security path, consider adding or updating a test.\n' +
+      '[TestCoverage] Before claiming this response is done, invoke claude-code-guard-hooks:verifying and actually run the check - don\'t assert it passes from memory.'
     );
   }
 

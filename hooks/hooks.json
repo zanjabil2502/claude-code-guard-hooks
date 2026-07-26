@@ -182,6 +182,29 @@
         "hooks": [
           {
             "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/hooks/run-with-flags.js\" post:dependency-audit scripts/hooks/dependency-audit.js standard,strict",
+            "timeout": 60
+          }
+        ],
+        "description": "Gap-fill: audit dependency manifests (package.json, requirements.txt, Cargo.toml, go.mod) for known vulnerabilities when edited",
+        "id": "post:dependency-audit"
+      },
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/hooks/run-with-flags.js\" post:a11y-check scripts/hooks/a11y-check.js standard,strict"
+          }
+        ],
+        "description": "Gap-fill: heuristic accessibility checks (missing alt/label/aria-label) on edited JSX/TSX/HTML - design-quality-check flags generic UI, not a11y",
+        "id": "post:a11y-check"
+      },
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
             "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/hooks/run-with-flags.js\" post:diff-size-nudge scripts/hooks/diff-size-nudge.js standard,strict"
           }
         ],
