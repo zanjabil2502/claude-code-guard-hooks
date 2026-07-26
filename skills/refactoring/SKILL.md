@@ -6,8 +6,6 @@ license: MIT
 
 # Refactoring
 
-Adapted from ecc:orch-refine-code, condensed for this plugin.
-
 **Core principle:** same behavior, better structure. If behavior is meant to change at all, this is the wrong approach - do a normal implementation instead, don't smuggle a behavior change in as a "refactor".
 
 ## Sequence

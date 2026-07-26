@@ -6,8 +6,6 @@ license: MIT
 
 # Debugging
 
-Adapted from superpowers:systematic-debugging, condensed for this plugin.
-
 **Core principle:** find root cause before attempting fixes. Symptom fixes are failure.
 
 ## The Iron Law

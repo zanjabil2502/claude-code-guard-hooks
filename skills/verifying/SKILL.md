@@ -6,8 +6,6 @@ license: MIT
 
 # Verifying
 
-Adapted from superpowers:verification-before-completion, condensed for this plugin.
-
 **Core principle:** evidence before claims, always. Claiming work is complete without running the check is not efficiency, it's a guess presented as a fact.
 
 ## The Iron Law

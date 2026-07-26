@@ -6,8 +6,6 @@ license: MIT
 
 # Reviewing
 
-Adapted from superpowers:requesting-code-review, condensed for this plugin.
-
 **Core principle:** review early, review often. Dispatch a reviewer with precisely the diff and requirements — not your session's history — so it evaluates the work product, not your reasoning trail.
 
 ## What this plugin's hooks already caught (don't re-litigate these — check the actual issue instead)

@@ -6,8 +6,6 @@ license: MIT
 
 # Testing
 
-Adapted from superpowers:test-driven-development, condensed for this plugin.
-
 **Core principle:** if you didn't watch the test fail, you don't know if it tests the right thing.
 
 ## The Iron Law

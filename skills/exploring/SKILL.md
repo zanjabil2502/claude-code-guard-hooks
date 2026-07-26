@@ -6,8 +6,6 @@ license: MIT
 
 # Exploring
 
-Adapted and merged from ecc:search-first + ecc:codebase-onboarding, condensed for this plugin.
-
 **Core principle:** this is the practical "how" for `gateguard-fact-force`'s reuse ladder (item 2 write / item 1 edit) — that gate *asks* you to confirm no reuse exists; this skill is the checklist for actually finding out.
 
 ## Reuse ladder (check in order, stop at the first rung that holds)

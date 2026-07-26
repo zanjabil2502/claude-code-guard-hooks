@@ -6,8 +6,6 @@ license: MIT
 
 # Planning
 
-Adapted from superpowers:writing-plans, condensed for this plugin.
-
 **Core principle:** write the plan assuming the implementer has zero context on this codebase. Document which files to touch, in what order, and how to verify each step.
 
 ## File structure first

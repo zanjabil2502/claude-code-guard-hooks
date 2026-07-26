@@ -6,8 +6,6 @@ license: MIT
 
 # Security Review
 
-Condensed from ecc:security-review (504 lines → this checklist) for this plugin.
-
 ## Checklist
 
 **Secrets**

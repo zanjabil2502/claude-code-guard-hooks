@@ -6,8 +6,6 @@ license: MIT
 
 # Evaluating
 
-Original to this plugin (no strong single-skill match in ecc/superpowers for general technical comparison - ecc:agent-eval is specifically for comparing coding agents, not general trade-offs), following the same evidence-first spirit as `verifying`.
-
 **Core principle:** state the criteria before you see the options score against them. Scoring first and justifying after produces whatever answer you already wanted.
 
 ## Sequence

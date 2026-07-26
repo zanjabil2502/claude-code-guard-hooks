@@ -6,8 +6,6 @@ license: MIT
 
 # Documenting
 
-Original to this plugin (ecc has no dedicated documentation Skill - `ecc:update-docs` is a command, `ecc:documentation-lookup` is for reading library docs, not writing your own).
-
 **Core principle:** document what a reader can't get from the code itself - the why, the non-obvious constraint, the thing that would surprise them - not what well-named identifiers already say.
 
 ## What to write

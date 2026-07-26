@@ -6,8 +6,6 @@ license: MIT
 
 # Brainstorming
 
-Adapted from superpowers:brainstorming, condensed for this plugin.
-
 **Hard gate:** do not write code, scaffold a project, or take any implementation action until a design has been presented and approved — even for something that looks simple. Unexamined assumptions on "simple" work cause the most wasted effort.
 
 ## Process

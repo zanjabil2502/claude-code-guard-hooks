@@ -6,8 +6,6 @@ license: MIT
 
 # Optimizing
 
-Adapted from ecc:benchmark-optimization-loop, condensed for this plugin.
-
 **Core principle:** "make it faster" without a baseline is guessing. Measure first, change one thing, measure again.
 
 ## Required before optimizing
