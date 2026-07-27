@@ -39,3 +39,9 @@ Desktop.ini
 *.log
 coverage/
 .nyc_output/
+
+# Benchmark run output - scenarios.json/run-benchmark.sh are tracked,
+# results from running them are not (internal only, machine-specific)
+benchmarks/results/
+benchmarks/*.results.json
+benchmarks/*-output.txt
