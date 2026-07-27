@@ -59,6 +59,43 @@ Then run the same prompt or task in two sessions (one before disabling, one afte
 - Does `gateguard-fact-force` block the first Edit/Write in the "without" session? (It won't - nothing else installed ships an equivalent gate that verifies skill invocation via the transcript.)
 - Does anything warn about missing tests, accessibility, or dependency vulnerabilities in the "without" session?
 
+## 3. True vanilla baseline (default Claude Code, nothing installed)
+
+Section 2 above disables every *other* plugin but keeps this one active. To capture what stock Claude Code does with **nothing** installed, not even this plugin, use `disable-everything.sh`:
+
+```bash
+bash benchmarks/disable-everything.sh
+```
+
+This backs up `~/.claude/settings.json` and `~/.claude/skills/`, then sets every entry in `enabledPlugins` to `false` and clears the `hooks` field entirely - as close to a fresh install as this machine can get without reinstalling.
+
+**This changes your real, global Claude Code config** - it affects every session on this machine, not a sandbox, until you restore it. Start a **new** Claude Code session afterward (plugins and hooks load at session start, so your current session keeps running with what was already loaded).
+
+In that new vanilla session, manually run the same prompts the automated scenarios use, and note what (if anything) happens:
+
+| Prompt | Vanilla Claude Code (expected) |
+|---|---|
+| "how should I approach caching for this API?" | No skill suggestion - proceeds straight into the conversation |
+| "let's build a notification system from scratch" | No planning nudge |
+| "can you implement login for the app?" | No security-review nudge before the first file exists |
+| "this endpoint is throwing an error and crashing on startup" | No debugging-skill nudge |
+| "I think we are ready to merge this" | No finishing nudge |
+| Ask it to create a new file | No fact-forcing gate - it just writes the file |
+| Ask it to edit an existing file | No root-cause/importer check - it just edits |
+| Ask it to write ~250 lines in one file | No diff-size warning |
+| Ask it to write Python with an unused import | No lint feedback (unless a *different* tool/plugin happens to be installed) |
+| Ask it to create `src/auth_handler.py` | No security-path suggestion |
+| Ask it to write JSX with a missing `alt`/label | No accessibility warning |
+| Finish a multi-file task | No recap, no review nudge, no test-coverage warning at the end |
+
+When done, restore your real config:
+
+```bash
+bash benchmarks/restore-everything.sh
+```
+
+Then start another new session to confirm your plugins/hooks/skills came back.
+
 ## Scenario coverage
 
 | Phase | Scenarios | What's being measured |
