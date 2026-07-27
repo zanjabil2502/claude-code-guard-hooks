@@ -1,7 +1,7 @@
 {
   "name": "claude-code-guard-hooks",
   "version": "1.3.0",
-  "description": "Curated, high-signal subset of ECC's hooks (gateguard fact-forcing, suggest-compact, config-protection, MCP health checks, format/typecheck, and more), gap-fill checks ECC never shipped (Python typecheck, Go vet, Rust clippy, ESLint, shellcheck, dependency audit, a11y), and 17 bundled self-contained Skills (debugging, testing, reviewing, planning, security-review, yagni, simplicity, recap, and more, adapted from ECC/superpowers) routed automatically by task shape - all without any other plugin needing to be installed.",
+  "description": "Curated, high-signal subset of ECC's hooks (gateguard fact-forcing, suggest-compact, config-protection, MCP health checks, format/typecheck, and more), gap-fill checks ECC never shipped (Python typecheck, Go vet, Rust clippy, ESLint, shellcheck, dependency audit, a11y), Ponytail's YAGNI/simplicity discipline baked directly into the gate, and 17 bundled self-contained Skills (debugging, testing, reviewing, planning, security-review, yagni, simplicity, recap, and more, adapted from ECC/superpowers/Ponytail) routed automatically by task shape - all without any other plugin needing to be installed.",
   "author": {
     "name": "zanjabil2502"
   },

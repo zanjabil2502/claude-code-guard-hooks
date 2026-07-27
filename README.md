@@ -2,11 +2,13 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-A curated, high-signal subset of [ECC](https://github.com/affaan-m/ECC)'s hooks for [Claude Code](https://claude.com/claude-code), plus a few gap-fill checks ECC never shipped, without the 887-skill / 306-agent bloat.
+A curated, high-signal subset of [ECC](https://github.com/affaan-m/ECC)'s hooks for [Claude Code](https://claude.com/claude-code), with [Ponytail](https://github.com/DietrichGebert/ponytail)'s YAGNI/simplicity discipline and [superpowers](https://github.com/obra/superpowers)' skill library folded directly into the gate, plus a few gap-fill checks ECC never shipped, without the 887-skill / 306-agent bloat.
 
 ## Why this exists
 
 ECC ships ~887 skills, ~306 agents, and ~29 hooks. Analysis of real session history (257 transcripts) showed the skill/agent library is almost never invoked explicitly (single digits, total, across all sessions), while a small set of *hooks* fire thousands of times and do real, load-bearing work: fact-forcing gates before edits, MCP health checks, config protection, format/typecheck batching. This repo extracts exactly that working set, drops the hooks that turned out to be no-ops or dead weight, and adds three checks ECC's own tooling was missing.
+
+Ponytail's ladder (YAGNI first, then reuse, then minimum code) and its "lazy code without its check is unfinished" rule are baked directly into `gateguard-fact-force`'s blocking gate, not left as a persona the model can forget under context pressure - see [Karpathy + Ponytail rules, baked into the gate](#karpathy--ponytail-rules-baked-into-the-gate-not-a-separate-skillpersona) and [Strict skills: yagni, simplicity, writing](#strict-skills-yagni-simplicity-writing) below.
 
 ## What's included
 
@@ -91,6 +93,7 @@ This plugin ships 17 of its own Skills (`skills/`) - not references to ECC/super
   | genuinely open-ended question ("how should I...") | `claude-code-guard-hooks:brainstorming` |
 - **`pre-edit-skill-router`** (`PreToolUse`, Edit/Write/MultiEdit): once you're editing an actual file, checks [`scripts/config/skill-map.json`](scripts/config/skill-map.json) for that extension *and* for security-sensitive path segments (`auth`, `payment`, `credential`, `token`, etc.) and suggests `claude-code-guard-hooks:reviewing`/`testing` (language-specific mechanical checks are already handled by this plugin's own lint hooks) or, for security-sensitive paths, `claude-code-guard-hooks:security-review`.
 - **`post-edit-recap-marker` + `stop-recap-nudge`** (`PostToolUse` + `Stop`): at the end of a response that changed at least one file, suggests `claude-code-guard-hooks:recap`: a plain-language, bullet-point summary of what was actually done. Silent on responses that touched nothing.
+- **`post-edit-review-marker` + `stop-review-nudge`** (`PostToolUse` + `Stop`): the other end of `gateguard-fact-force`. That gate decides whether an Edit/Write is allowed to *start*; this pair suggests `claude-code-guard-hooks:reviewing` at the *end* of the same response, once at least one file actually changed. Runs independently of the recap pair (its own marker file, so the two Stop hooks don't race over the same one).
 
 Neither is a forced invocation - Claude Code hooks can't call a skill directly, only the model can - both are non-blocking `additionalContext` nudges, the same mechanism `suggest-compact` already uses. Both maps ship with the plugin and are the same across every project you install it in; edit `skill-map.json`, the `TASK_PATTERNS` array in `user-prompt-skill-router.js`, or the `skills/*/SKILL.md` files directly to change what gets suggested.
 

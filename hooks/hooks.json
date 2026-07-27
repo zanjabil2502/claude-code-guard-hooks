@@ -238,6 +238,17 @@
         "hooks": [
           {
             "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/hooks/run-with-flags.js\" post:review-marker scripts/hooks/post-edit-review-marker.js standard,strict"
+          }
+        ],
+        "description": "Mark that at least one Edit/Write/MultiEdit happened this response, for the Stop-time review nudge",
+        "id": "post:review-marker"
+      },
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
             "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/hooks/run-with-flags.js\" post:eslint scripts/hooks/eslint-check.js standard,strict",
             "timeout": 20
           }
@@ -328,6 +339,17 @@
         ],
         "description": "Suggest the recap skill (plain-language, bullet-point summary) when at least one file changed this response",
         "id": "stop:recap-nudge"
+      },
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/hooks/run-with-flags.js\" stop:review-nudge scripts/hooks/stop-review-nudge.js standard,strict"
+          }
+        ],
+        "description": "Suggest the reviewing skill when at least one file changed this response - closes the loop with gateguard-fact-force, which decides whether the edit was allowed to start",
+        "id": "stop:review-nudge"
       }
     ],
     "PreCompact": [
