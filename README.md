@@ -167,6 +167,14 @@ CCGH_SKILL_MAP_PATH=/path/to/your/skill-map.json  # override the default extensi
 
 Hook ids match the `id` field in [`hooks/hooks.json`](hooks/hooks.json).
 
+## Benchmarks
+
+```bash
+bash benchmarks/run-benchmark.sh
+```
+
+Runs 14 scenarios across pre-code, code, and post-code, feeding real payloads straight to each hook and checking the expected suggestion/warning/gate actually fires. See [`benchmarks/README.md`](benchmarks/README.md) for the full scenario list and for disabling every other installed plugin to run a live, in-session "with vs without" comparison instead of the synthetic harness.
+
 ## License
 
 Released under the [MIT License](LICENSE). Hook implementations adapted from [ECC](https://github.com/affaan-m/ECC) (also MIT-licensed).
