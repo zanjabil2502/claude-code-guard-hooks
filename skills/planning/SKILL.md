@@ -8,6 +8,10 @@ license: MIT
 
 **Core principle:** write the plan assuming the implementer has zero context on this codebase. Document which files to touch, in what order, and how to verify each step.
 
+## Isolation first, for large or risky plans
+
+Before defining tasks: if this plan is big enough to span multiple sessions, or risky enough that you might need to abandon it, invoke `worktrees` to isolate the work before making the first edit.
+
 ## File structure first
 
 Before defining tasks, map which files will be created or modified and what each is responsible for. Prefer smaller, focused files over large ones that do too much — this also keeps `diff-size-nudge` quiet, since small well-scoped files rarely trigger its size warning.

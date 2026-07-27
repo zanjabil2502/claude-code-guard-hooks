@@ -74,7 +74,7 @@ If the model retries without having invoked the skill, the combined deny is skip
 
 ### Bundled skills + routing (hook → next task → this plugin's own skill)
 
-This plugin ships 17 of its own Skills (`skills/`) - not references to ECC/superpowers/Ponytail that may or may not be installed. Each was adapted from the best real match found in a full scan of ECC (277 Skills), superpowers (13 Skills), and Ponytail (6 Skills, all Ponytail-specific), condensed, and rewritten to reference this plugin's own hooks explicitly (e.g. `testing` tells you it satisfies `stop-test-coverage`; `reviewing` tells you which hooks already caught formatting/lint so you don't re-litigate them). Three routing mechanisms surface them automatically, aimed at vibe coders with a dev background and brainstorm-first builders - whatever shape the task takes, a relevant skill surfaces at the right moment instead of sitting unused in a library nobody browses:
+This plugin ships 19 of its own Skills (`skills/`) - not references to ECC/superpowers/Ponytail that may or may not be installed. Each was adapted from the best real match found in a full scan of ECC (277 Skills), superpowers (13 Skills), and Ponytail (6 Skills, all Ponytail-specific), condensed, and rewritten to reference this plugin's own hooks explicitly (e.g. `testing` tells you it satisfies `stop-test-coverage`; `reviewing` tells you which hooks already caught formatting/lint so you don't re-litigate them). Three routing mechanisms surface them automatically, aimed at vibe coders with a dev background and brainstorm-first builders - whatever shape the task takes, a relevant skill surfaces at the right moment instead of sitting unused in a library nobody browses:
 
 - **`user-prompt-skill-router`** (`UserPromptSubmit`): inspects the raw prompt text for task-shape signals *before any file is touched*, covering the full dev-lifecycle, not just building. Checked in this order (specific task-stage words before the generic brainstorm catch-all), firing once per category per session:
 
@@ -90,6 +90,7 @@ This plugin ships 17 of its own Skills (`skills/`) - not references to ECC/super
   | comparison ("which is better...") | `claude-code-guard-hooks:evaluating` |
   | new build ("let's build...") | `claude-code-guard-hooks:planning` |
   | refactor request | `claude-code-guard-hooks:refactoring` |
+  | ready to land ("let's merge", "create a PR") | `claude-code-guard-hooks:finishing` |
   | genuinely open-ended question ("how should I...") | `claude-code-guard-hooks:brainstorming` |
 - **`pre-edit-skill-router`** (`PreToolUse`, Edit/Write/MultiEdit): once you're editing an actual file, checks [`scripts/config/skill-map.json`](scripts/config/skill-map.json) for that extension *and* for security-sensitive path segments (`auth`, `payment`, `credential`, `token`, etc.) and suggests `claude-code-guard-hooks:reviewing`/`testing` (language-specific mechanical checks are already handled by this plugin's own lint hooks) or, for security-sensitive paths, `claude-code-guard-hooks:security-review`.
 - **`post-edit-recap-marker` + `stop-recap-nudge`** (`PostToolUse` + `Stop`): at the end of a response that changed at least one file, suggests `claude-code-guard-hooks:recap`: a plain-language, bullet-point summary of what was actually done. Silent on responses that touched nothing.
@@ -99,7 +100,15 @@ Neither is a forced invocation - Claude Code hooks can't call a skill directly, 
 
 Not all 17 Skills go through the two prompt/file routers above. `claude-code-guard-hooks:gate-fact-verification` is invoked by `gateguard-fact-force` itself (see above). `claude-code-guard-hooks:yagni` and `claude-code-guard-hooks:simplicity` are named directly in the gate's item 2 and item 5 text. `claude-code-guard-hooks:writing` is invoked from inside `brainstorming`, `planning`, `exploring`, and `evaluating` as their closing step, not triggered on its own. `claude-code-guard-hooks:verifying` (adapted from superpowers:verification-before-completion) is suggested by `stop-test-coverage` alongside its test-coverage warning: that hook checks a test was *touched*, this skill is the discipline for actually *running* it before claiming success.
 
-**Provenance**: `debugging` ← superpowers:systematic-debugging · `exploring` ← ecc:search-first + ecc:codebase-onboarding · `planning` ← superpowers:writing-plans · `brainstorming` ← superpowers:brainstorming · `reviewing` ← superpowers:requesting-code-review · `testing` ← superpowers:test-driven-development · `verifying` ← superpowers:verification-before-completion · `refactoring` ← ecc:orch-refine-code · `optimizing` ← ecc:benchmark-optimization-loop · `security-review` ← ecc:security-review (504 lines condensed to a checklist) · `evaluating` and `documenting` are original to this plugin (no strong existing match found).
+**Provenance**: `debugging` ← superpowers:systematic-debugging · `exploring` ← ecc:search-first + ecc:codebase-onboarding · `planning` ← superpowers:writing-plans · `brainstorming` ← superpowers:brainstorming · `reviewing` ← superpowers:requesting-code-review · `testing` ← superpowers:test-driven-development · `verifying` ← superpowers:verification-before-completion · `refactoring` ← ecc:orch-refine-code · `optimizing` ← ecc:benchmark-optimization-loop · `security-review` ← ecc:security-review (504 lines condensed to a checklist) · `worktrees` ← superpowers:using-git-worktrees · `finishing` ← superpowers:finishing-a-development-branch · `evaluating` and `documenting` are original to this plugin (no strong existing match found).
+
+### Full lifecycle: pre-code, code, post-code
+
+With `worktrees` and `finishing` added, the Skills now span the whole flow, not just the coding step itself:
+
+- **Pre-code**: `brainstorming` → `planning` (optionally isolating in `worktrees` first) → `exploring` (reuse ladder) → `yagni` (should this exist at all).
+- **Code**: `simplicity` (minimum/surgical scope) enforced by the gate, backed by per-language lint/format hooks and `diff-size-nudge`.
+- **Post-code**: `testing`/`verifying` (evidence the work actually works) → `reviewing` (fresh-eyes check) → `recap` (plain-language summary) → `finishing` (merge, PR, or cleanup - and removing the `worktrees` isolation if one was used).
 
 ### Strict skills: `yagni`, `simplicity`, `writing`
 

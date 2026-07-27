@@ -85,6 +85,11 @@ const TASK_PATTERNS = [
     suggestion: "Refactor/restructure: invoke claude-code-guard-hooks:refactoring - confirm tests are green before touching structure, keep them green throughout."
   },
   {
+    key: 'finishing',
+    pattern: /\b(let'?s merge|create a pr|open a pull request|ready to merge|wrap this up|ship this|merge this in)\b/i,
+    suggestion: "Sounds like this is ready to land: invoke claude-code-guard-hooks:finishing - decide explicitly between merge, PR, or cleanup, don't just stop."
+  },
+  {
     key: 'brainstorm',
     pattern: /\b(how should i|what'?s the best way|should i use|what do you think|not sure how|which approach|help me think)\b/i,
     suggestion: "This looks open-ended: invoke claude-code-guard-hooks:brainstorming - explore intent and present a design before implementing."
