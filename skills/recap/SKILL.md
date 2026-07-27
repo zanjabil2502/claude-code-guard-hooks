@@ -22,7 +22,17 @@ license: MIT
 
 ## What NOT to do
 
-No headers, no essay, no restating the user's request back to them. If the work was small, the recap is two lines — don't pad it to look thorough.
+No headers, no essay, no restating the user's request back to them. If the work was small, the recap is two lines — don't pad it to look thorough. No box borders either — a plain line separator is enough to set the recap apart from the rest of the response.
+
+## Example format
+
+```
+Recap
+─────────────────────────
+- Added the recap skill
+- Wired post-edit-recap-marker + stop-recap-nudge
+- Fixed stop-test-coverage never being wired
+```
 
 ## Ties into this plugin's hooks
 
