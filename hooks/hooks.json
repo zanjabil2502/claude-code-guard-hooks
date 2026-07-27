@@ -205,6 +205,17 @@
         "hooks": [
           {
             "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/hooks/run-with-flags.js\" post:auth-session-check scripts/hooks/auth-session-check.js standard,strict"
+          }
+        ],
+        "description": "Gap-fill: heuristic check for a login/authenticate route with no visible session/token issuance, on security-sensitive paths only",
+        "id": "post:auth-session-check"
+      },
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
             "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/hooks/run-with-flags.js\" post:diff-size-nudge scripts/hooks/diff-size-nudge.js standard,strict"
           }
         ],
@@ -241,7 +252,7 @@
             "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/hooks/run-with-flags.js\" post:review-marker scripts/hooks/post-edit-review-marker.js standard,strict"
           }
         ],
-        "description": "Mark that at least one Edit/Write/MultiEdit happened this response, for the Stop-time review nudge",
+        "description": "Record the path of every Edit/Write/MultiEdit this response, for the Stop-time review nudge to triage which review to suggest",
         "id": "post:review-marker"
       },
       {
@@ -348,7 +359,7 @@
             "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/hooks/run-with-flags.js\" stop:review-nudge scripts/hooks/stop-review-nudge.js standard,strict"
           }
         ],
-        "description": "Suggest the reviewing skill when at least one file changed this response - closes the loop with gateguard-fact-force, which decides whether the edit was allowed to start",
+        "description": "Suggest a review when at least one file changed this response - closes the loop with gateguard-fact-force. Escalates to adversarial-review instead of reviewing when a security-sensitive path or 3+ files were touched",
         "id": "stop:review-nudge"
       }
     ],

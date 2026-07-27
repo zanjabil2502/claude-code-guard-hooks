@@ -27,6 +27,7 @@ const fs = require('fs');
 const path = require('path');
 const { extractCommandSubstitutions, extractSubshellGroups, extractBraceGroups } = require('../lib/shell-substitution');
 const { wasSkillInvoked } = require('../lib/skill-invocation-check');
+const { isSecuritySensitivePath } = require('../lib/security-sensitive-path');
 
 // Session state — scoped per session to avoid cross-session races.
 const STATE_DIR = process.env.GATEGUARD_STATE_DIR || path.join(process.env.HOME || process.env.USERPROFILE || '/tmp', '.gateguard');
@@ -1024,17 +1025,26 @@ function isReadOnlyGitIntrospection(command) {
 
 function editGateMsg(filePath) {
   const safe = sanitizePath(filePath);
-  return [
-    '[Fact-Forcing Gate]',
-    '',
-    `Before editing ${safe}, present these facts:`,
-    '',
+  const items = [
     '1. List ALL files that import/require this file (search the tree — Glob/Grep, or find/grep via Bash). If this is a bug fix, confirm the fix belongs here — the shared location all callers route through — not scattered into individual call sites.',
     '2. List the public functions/classes affected by this change',
     '3. If this file reads/writes data files, show field names, structure, and date format (use redacted or synthetic values, not raw production data)',
     "4. Quote the user's current instruction verbatim",
     '5. Confirm this is the minimum change (see the `simplicity` skill for the strict test): no speculative abstractions, no unrelated cleanup, every line traces to the instruction above. If a simpler approach exists, say so instead of proceeding. Exception: do not strip input validation at trust boundaries, error handling that prevents data loss, or security/accessibility requirements for the sake of "simplicity".',
     '6. If this touches a branch, loop, parser, or a money/security-relevant path, name the one runnable check (an assert-based test or small script) you will leave behind to verify it.',
+    '7. If investigation surfaced a fork only the user can resolve (a preference, a proprietary fact, a judgment call — see the `hitl-checkpoint` skill) rather than something findable by reading/grepping, name it and confirm you asked via AskUserQuestion. Otherwise state none exists.'
+  ];
+  if (isSecuritySensitivePath(filePath)) {
+    items.push(
+      '8. This path is security-sensitive (see `security-review`). If this is a login/authenticate endpoint, confirm it will issue a session/token on success (not just verify credentials and return user data) and has rate-limiting or lockout against brute-force — a PostToolUse check will re-verify this after the write.'
+    );
+  }
+  return [
+    '[Fact-Forcing Gate]',
+    '',
+    `Before editing ${safe}, present these facts:`,
+    '',
+    ...items,
     '',
     'Present the facts, then retry the same operation.'
   ].join('\n');
@@ -1042,17 +1052,26 @@ function editGateMsg(filePath) {
 
 function writeGateMsg(filePath) {
   const safe = sanitizePath(filePath);
-  return [
-    '[Fact-Forcing Gate]',
-    '',
-    `Before creating ${safe}, present these facts:`,
-    '',
+  const items = [
     '1. Name the file(s) and line(s) that will call this new file',
     '2. YAGNI first (see the `yagni` skill for the strict test): is this file/feature actually needed for the instruction above, or speculative ("in case it\'s needed later")? If speculative, stop here and say so in one line instead of proceeding. If needed: confirm no existing file, stdlib function, native platform feature, or already-installed dependency already solves it (search the tree — Glob/Grep, or find/grep via Bash; check package.json/requirements for what is already available)',
     '3. If this file reads/writes data files, show field names, structure, and date format (use redacted or synthetic values, not raw production data)',
     "4. Quote the user's current instruction verbatim",
     '5. Confirm this is the minimum change (see the `simplicity` skill for the strict test): no speculative abstractions, no unrelated cleanup, every line traces to the instruction above. If a simpler approach exists, say so instead of proceeding. Exception: do not strip input validation at trust boundaries, error handling that prevents data loss, or security/accessibility requirements for the sake of "simplicity".',
     '6. If this touches a branch, loop, parser, or a money/security-relevant path, name the one runnable check (an assert-based test or small script) you will leave behind to verify it.',
+    '7. If investigation surfaced a fork only the user can resolve (a preference, a proprietary fact, a judgment call — see the `hitl-checkpoint` skill) rather than something findable by reading/grepping, name it and confirm you asked via AskUserQuestion. Otherwise state none exists.'
+  ];
+  if (isSecuritySensitivePath(filePath)) {
+    items.push(
+      '8. This path is security-sensitive (see `security-review`). If this is a login/authenticate endpoint, confirm it will issue a session/token on success (not just verify credentials and return user data) and has rate-limiting or lockout against brute-force — a PostToolUse check will re-verify this after the write.'
+    );
+  }
+  return [
+    '[Fact-Forcing Gate]',
+    '',
+    `Before creating ${safe}, present these facts:`,
+    '',
+    ...items,
     '',
     'Present the facts, then retry the same operation.'
   ].join('\n');
@@ -1065,10 +1084,14 @@ function writeGateMsg(filePath) {
  */
 function condensedGateMsg(action, filePath, ordinal) {
   const safe = sanitizePath(filePath);
+  const securityNote = isSecuritySensitivePath(filePath)
+    ? ' This path is security-sensitive - also confirm session/token issuance and rate-limiting for any login/authenticate endpoint.'
+    : '';
   return (
     `[Fact-Forcing Gate] (denial #${ordinal} this session) First ${action} of ${safe}: ` +
-    "briefly state importers/callers, affected API, data schemas if any, the user's verbatim instruction, confirm this isn't speculative (YAGNI) and no reuse exists before writing new, confirm minimum/surgical scope, and name a runnable check for any non-trivial logic, then retry. " +
-    '(CCGH_GATEGUARD=off disables this gate.)'
+    "briefly state importers/callers, affected API, data schemas if any, the user's verbatim instruction, confirm this isn't speculative (YAGNI) and no reuse exists before writing new, confirm minimum/surgical scope, name a runnable check for any non-trivial logic, and flag any fork only the user can resolve (hitl-checkpoint) instead of guessing, then retry." +
+    securityNote +
+    ' (CCGH_GATEGUARD=off disables this gate.)'
   );
 }
 

@@ -26,3 +26,4 @@ A review should focus on what those can't catch: does this actually solve the pr
 
 - `gateguard-fact-force` already forces investigation before the first edit; this skill is the equivalent check *after* the work is done.
 - Never skip this because "it's simple" — that's the same rationalization `gateguard-fact-force` exists to block at the input side.
+- For security-sensitive code, low confidence in the change, or pre-merge on something expensive to get wrong, escalate to `claude-code-guard-hooks:adversarial-review` instead of a single-reviewer pass.

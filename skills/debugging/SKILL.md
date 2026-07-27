@@ -29,3 +29,4 @@ NO FIXES WITHOUT ROOT CAUSE INVESTIGATION FIRST
 
 - `gateguard-fact-force` item 1 ("root cause, not symptom") is phase 1-2 of this skill, enforced at the gate.
 - `stop-test-coverage` checks whether a test was touched at all — this skill is *how* to write the right one (phase 4).
+- 3+ failed fixes pointing at an architecture problem, not a hypothesis problem, is a `hitl-checkpoint` fork if the fix requires a decision only the user can make (e.g. which subsystem's contract is wrong).

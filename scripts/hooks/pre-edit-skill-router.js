@@ -27,6 +27,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { buildPreToolUseAdditionalContext } = require('./pretooluse-visible-output');
+const { SECURITY_PATH_PATTERN } = require('../lib/security-sensitive-path');
 
 const MAX_STDIN = 1024 * 1024;
 const DEFAULT_MAP_PATH = path.join(__dirname, '..', 'config', 'skill-map.json');
@@ -76,10 +77,6 @@ function markSuggested(key) {
  * @returns {string | { additionalContext: string }} raw pass-through, or a
  *   suggestion object for the caller to render into hookSpecificOutput JSON
  */
-// \b treats "_" as a word character, so it misses "auth_handler.py" -
-// use non-letter boundaries instead so snake_case/kebab-case paths match.
-const SECURITY_PATH_PATTERN = /(?:^|[^a-zA-Z])(auth|login|session|password|credential|secret|token|payment|billing|checkout|stripe|encrypt|crypto)(?:[^a-zA-Z]|$)/i;
-
 function run(rawInput) {
   let filePath;
   try {

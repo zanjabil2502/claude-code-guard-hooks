@@ -30,9 +30,13 @@ Copy the spec's project-wide requirements (version floors, naming rules, platfor
 
 ## Save the plan
 
-Once the task list is final, invoke the `writing` skill to save it to `.docs/YYYY-MM-DD-<topic>-plan.md` before implementation starts — a plan that only exists in conversation is gone the moment context compacts.
+Once the task list is final, invoke the `writing` skill to save it before implementation starts — a plan that only exists in conversation is gone the moment context compacts.
+
+- Default: `.docs/YYYY-MM-DD-<topic>-plan.md` — a single, self-contained plan document.
+- If this feature is comprehensive enough that the plan needs a companion document (a separate design doc, or recorded research/exploration the plan depends on) — more than one document for the same feature — use `.docs/<feature>/` instead: `1-<feature>-plan.md`, `2-<feature>-design.md`, and so on, numbered in read order. Don't default to this for a plan that's genuinely one document; see `writing` for the full convention.
 
 ## Ties into this plugin's hooks
 
 - `gateguard-fact-force` item 2 (write) asks for a YAGNI check before any new file — a plan built this way already answers it per-file.
 - `stop-test-coverage` expects a test to accompany source changes — task sizing above bakes that in per task, not as an afterthought.
+- A plan that hits a fork only the user can resolve (architecture preference, scope call, priority tradeoff) — see `hitl-checkpoint` before guessing which branch to plan for.
