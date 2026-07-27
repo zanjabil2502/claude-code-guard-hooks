@@ -8,10 +8,13 @@ Two ways to compare "with claude-code-guard-hooks" against "without":
 ## 1. Synthetic harness
 
 ```bash
-bash benchmarks/run-benchmark.sh
+bash benchmarks/run-benchmark.sh              # all 14 scenarios
+bash benchmarks/run-benchmark.sh pre-code      # just the 5 pre-code scenarios
+bash benchmarks/run-benchmark.sh code          # just the 6 code scenarios
+bash benchmarks/run-benchmark.sh post-code     # just the 3 post-code scenarios
 ```
 
-Runs the scenarios in [`scenarios.json`](scenarios.json) (14 automated + 1 documented-but-manual, see below) covering all three phases: pre-code (`UserPromptSubmit` routing), code (the gate, lint hooks, diff-size, security-path routing, accessibility), and post-code (recap/review/test-coverage nudges). Exits non-zero if anything fails.
+Runs the scenarios in [`scenarios.json`](scenarios.json) (14 automated + 1 documented-but-manual, see below) covering all three phases: pre-code (`UserPromptSubmit` routing), code (the gate, lint hooks, diff-size, security-path routing, accessibility), and post-code (recap/review/test-coverage nudges). Exits non-zero if anything fails. Each invocation (whole run or a single `--phase`) uses its own temp directory and session id, so running phases one at a time gives identical results to running them all together - useful for isolating a failure to one phase, or for reviewing a phase's results before moving to the next.
 
 `code-06-dependency-manifest` isn't automated - it needs a real `npm audit` network call. Run it by hand if you want to verify it:
 

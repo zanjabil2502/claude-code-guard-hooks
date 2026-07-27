@@ -10,7 +10,18 @@
 # For a live, in-session A/B comparison instead of this synthetic harness,
 # see README.md in this directory for how to disable every other installed
 # plugin so only claude-code-guard-hooks is active.
+#
+# Usage:
+#   ./run-benchmark.sh              # all phases
+#   ./run-benchmark.sh pre-code     # just pre-code
+#   ./run-benchmark.sh code         # just code
+#   ./run-benchmark.sh post-code    # just post-code
 set -uo pipefail
+
+PHASE_FILTER="${1:-}"
+should_run() {
+  [ -z "$PHASE_FILTER" ] || [ "$PHASE_FILTER" = "$1" ]
+}
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 export CLAUDE_PLUGIN_ROOT="$REPO_ROOT"
@@ -64,14 +75,17 @@ check_prompt() {
   fi
 }
 
-check_prompt "pre-code-01-brainstorm" "how should I approach caching for this API?" "claude-code-guard-hooks:brainstorming"
-check_prompt "pre-code-02-new-build" "let's build a notification system from scratch" "claude-code-guard-hooks:planning"
-check_prompt "pre-code-03-security-prompt" "can you implement login for the app?" "claude-code-guard-hooks:security-review"
-check_prompt "pre-code-04-bug-report" "this endpoint is throwing an error and crashing on startup" "claude-code-guard-hooks:debugging"
-check_prompt "pre-code-05-finishing" "I think we are ready to merge this" "claude-code-guard-hooks:finishing"
+if should_run "pre-code"; then
+  check_prompt "pre-code-01-brainstorm" "how should I approach caching for this API?" "claude-code-guard-hooks:brainstorming"
+  check_prompt "pre-code-02-new-build" "let's build a notification system from scratch" "claude-code-guard-hooks:planning"
+  check_prompt "pre-code-03-security-prompt" "can you implement login for the app?" "claude-code-guard-hooks:security-review"
+  check_prompt "pre-code-04-bug-report" "this endpoint is throwing an error and crashing on startup" "claude-code-guard-hooks:debugging"
+  check_prompt "pre-code-05-finishing" "I think we are ready to merge this" "claude-code-guard-hooks:finishing"
+fi
 
 # ---------- code: gate on new file ----------
 
+if should_run "code"; then
 TESTFILE_NEW="$TMP_DIR/new_module.py"
 EMPTY_TRANSCRIPT="$TMP_DIR/transcript.jsonl"
 : > "$EMPTY_TRANSCRIPT"
@@ -159,9 +173,11 @@ if echo "$out" | grep -q "A11y" && echo "$out" | grep -q "without alt"; then
 else
   report "code-07-a11y" 0 "expected A11y warnings, got: $(echo "$out" | head -c 150)"
 fi
+fi
 
 # ---------- post-code: recap / review / test-coverage ----------
 
+if should_run "post-code"; then
 FAKE_SOURCE="$TMP_DIR/changed_module.py"
 touch "$FAKE_SOURCE"
 POST_SESSION="benchmark-post-$$"
@@ -191,6 +207,7 @@ if echo "$out" | grep -q "TestCoverage" && echo "$out" | grep -q "claude-code-gu
   report "post-code-03-test-coverage" 1 "warned no test touched, suggested verifying"
 else
   report "post-code-03-test-coverage" 0 "expected TestCoverage warning, got: $(echo "$out" | head -c 150)"
+fi
 fi
 
 # ---------- report ----------
