@@ -34,33 +34,33 @@ ECC ships ~887 skills, ~306 agents, and ~29 hooks. Analysis of real session hist
 
 | Hook | Event | What it does |
 |---|---|---|
-| `python-typecheck` | PostToolUse (Edit/Write/MultiEdit) | `ruff check` (and `mypy` if configured) on edited `.py` files — ECC's `quality-gate` only formats Python, never typechecks it |
-| `go-vet` | PostToolUse (Edit/Write/MultiEdit) | `go vet` scoped to the edited file's package — ECC's `quality-gate` only runs `gofmt` on Go, never vets it |
-| `golangci-lint` | PostToolUse (Edit/Write/MultiEdit) | `golangci-lint run` on the edited file's package — the stricter, big-tech-standard linter tier above `go vet` |
-| `shellcheck-bash` | PostToolUse (Edit/Write/MultiEdit) | `shellcheck` on edited `.sh`/`.bash` files — ECC has no shell linting at all |
-| `eslint-check` | PostToolUse (Edit/Write/MultiEdit) | ESLint on edited JS/TS files — ECC's `quality-gate`/`stop-format-typecheck` only format and typecheck, never lint |
-| `rust-clippy` | PostToolUse (Edit/Write/MultiEdit) | `cargo clippy` on the edited file's crate — ECC has no Rust coverage at all |
+| `python-typecheck` | PostToolUse (Edit/Write/MultiEdit) | `ruff check` (and `mypy` if configured) on edited `.py` files: ECC's `quality-gate` only formats Python, never typechecks it |
+| `go-vet` | PostToolUse (Edit/Write/MultiEdit) | `go vet` scoped to the edited file's package: ECC's `quality-gate` only runs `gofmt` on Go, never vets it |
+| `golangci-lint` | PostToolUse (Edit/Write/MultiEdit) | `golangci-lint run` on the edited file's package: the stricter, big-tech-standard linter tier above `go vet` |
+| `shellcheck-bash` | PostToolUse (Edit/Write/MultiEdit) | `shellcheck` on edited `.sh`/`.bash` files: ECC has no shell linting at all |
+| `eslint-check` | PostToolUse (Edit/Write/MultiEdit) | ESLint on edited JS/TS files: ECC's `quality-gate`/`stop-format-typecheck` only format and typecheck, never lint |
+| `rust-clippy` | PostToolUse (Edit/Write/MultiEdit) | `cargo clippy` on the edited file's crate: ECC has no Rust coverage at all |
 | `diff-size-nudge` | PostToolUse (Edit/Write/MultiEdit) | Warns when a single Edit/Write/MultiEdit looks larger than a surgical change should be (Ponytail: "shortest working diff wins") |
 | `post-edit-source-tracker` + `stop-test-coverage` | PostToolUse + Stop | Tracks edited source files across languages; at Stop, warns once if source changed but no test-looking file was touched this response - and to invoke `claude-code-guard-hooks:verifying` before claiming the response is done (Karpathy's Goal-Driven Execution / Ponytail's "lazy code without its check is unfinished") |
 | `dependency-audit` | PostToolUse (Edit/Write/MultiEdit) | Runs `npm audit`/`pip-audit`/`cargo audit`/`govulncheck` when a dependency manifest (`package.json`, `requirements.txt`, `Cargo.toml`, `go.mod`, and their lockfiles) is edited - no other hook here checks the supply chain |
 | `a11y-check` | PostToolUse (Edit/Write/MultiEdit) | 4 cheap regex heuristics on edited `.jsx`/`.tsx`/`.html` (missing `alt`, unlabeled `<input>`/icon-only `<button>`, clickable `<div>` without a `role`) - `design-quality-check` flags generic UI, not accessibility |
 
-All lint/typecheck gap-fill hooks are best-effort: they silently no-op when the underlying binary (`ruff`, `mypy`, `go`, `golangci-lint`, `shellcheck`, `eslint`, `cargo`) isn't installed or configured. `diff-size-nudge` and `stop-test-coverage` never depend on external tools — pure JS heuristics, always active.
+All lint/typecheck gap-fill hooks are best-effort: they silently no-op when the underlying binary (`ruff`, `mypy`, `go`, `golangci-lint`, `shellcheck`, `eslint`, `cargo`) isn't installed or configured. `diff-size-nudge` and `stop-test-coverage` never depend on external tools: pure JS heuristics, always active.
 
 ### Karpathy + Ponytail rules, baked into the gate (not a separate skill/persona)
 
-[andrej-karpathy-skills](https://github.com/multica-ai/andrej-karpathy-skills)' `karpathy-guidelines` skill was invoked explicitly only 3 times across 257 real sessions — opt-in skills and always-on personas (like [Ponytail](https://github.com/DietrichGebert/ponytail)) are easy to forget under context pressure because nothing blocks the tool call if they're ignored. `gateguard-fact-force` already blocks the first Edit/Write per file, so the checkable subset of both were folded directly into that blocking gate:
+[andrej-karpathy-skills](https://github.com/multica-ai/andrej-karpathy-skills)' `karpathy-guidelines` skill was invoked explicitly only 3 times across 257 real sessions: opt-in skills and always-on personas (like [Ponytail](https://github.com/DietrichGebert/ponytail)) are easy to forget under context pressure because nothing blocks the tool call if they're ignored. `gateguard-fact-force` already blocks the first Edit/Write per file, so the checkable subset of both were folded directly into that blocking gate:
 
-- **Item 2 (write)** — Ponytail's ladder, in the correct order: YAGNI first ("is this actually needed, or speculative?" - stop here if speculative), *then* the reuse check (no existing file/stdlib function/native platform feature/already-installed dependency already solves this). Earlier versions of this gate jumped straight to the reuse check without asking whether the file was needed at all.
-- **Item 1 (edit)** — for edits, confirm a bug fix targets the shared root cause (all callers), not one call site.
-- **Item 5** — Karpathy's Simplicity First + Surgical Changes: minimum change, no speculative abstractions, no unrelated cleanup, every line traces to the instruction. Carries Ponytail's explicit exception: don't strip input validation, error handling, security, or accessibility for the sake of "simplicity".
-- **Item 6** — Ponytail's "lazy code without its check is unfinished": any branch/loop/parser/money/security-relevant change must name one runnable check (assert-based test or small script) left behind.
+- **Item 2 (write)**: Ponytail's ladder, in the correct order: YAGNI first ("is this actually needed, or speculative?" - stop here if speculative), *then* the reuse check (no existing file/stdlib function/native platform feature/already-installed dependency already solves this). Earlier versions of this gate jumped straight to the reuse check without asking whether the file was needed at all.
+- **Item 1 (edit)**: for edits, confirm a bug fix targets the shared root cause (all callers), not one call site.
+- **Item 5**: Karpathy's Simplicity First + Surgical Changes (minimum change, no speculative abstractions, no unrelated cleanup, every line traces to the instruction). Carries Ponytail's explicit exception: don't strip input validation, error handling, security, or accessibility for the sake of "simplicity".
+- **Item 6**: Ponytail's "lazy code without its check is unfinished": any branch/loop/parser/money/security-relevant change must name one runnable check (assert-based test or small script) left behind.
 
 This is enforced, not suggested - the agent cannot proceed with the edit without addressing it. Karpathy's/Ponytail's remaining guidance (state assumptions up front, push back when a simpler approach exists, define verifiable success criteria for multi-step tasks) isn't mechanically checkable the same way at a single-file gate and is left to your project's CLAUDE.md / persona instructions.
 
 ### Enforced skill invocation (not just a suggestion)
 
-`gateguard-fact-force`'s per-file gate was, until now, a pure self-report: the first Edit/Write per file gets denied once, and the *retry* is allowed unconditionally — nothing checks whether the model's answer to the fact-forcing prompt was actually substantive. Hooks can't force a skill to be invoked (only the model decides that) - but a hook *can* refuse to move forward until it finds evidence the invocation happened.
+`gateguard-fact-force`'s per-file gate was, until now, a pure self-report: the first Edit/Write per file gets denied once, and the *retry* is allowed unconditionally: nothing checks whether the model's answer to the fact-forcing prompt was actually substantive. Hooks can't force a skill to be invoked (only the model decides that) - but a hook *can* refuse to move forward until it finds evidence the invocation happened.
 
 So before the very first Edit/Write/MultiEdit of a session, the gate now requires the [`gate-fact-verification`](skills/gate-fact-verification/SKILL.md) skill (bundled with this plugin) to actually have been invoked. It checks this by scanning the session transcript (`transcript_path`, provided in every hook's stdin payload) for a `Skill` tool_use call matching that skill name - not by trusting a retry:
 
@@ -74,7 +74,7 @@ If the model retries without having invoked the skill, the combined deny is skip
 
 This plugin ships 17 of its own Skills (`skills/`) - not references to ECC/superpowers/Ponytail that may or may not be installed. Each was adapted from the best real match found in a full scan of ECC (277 Skills), superpowers (13 Skills), and Ponytail (6 Skills, all Ponytail-specific), condensed, and rewritten to reference this plugin's own hooks explicitly (e.g. `testing` tells you it satisfies `stop-test-coverage`; `reviewing` tells you which hooks already caught formatting/lint so you don't re-litigate them). Three routing mechanisms surface them automatically, aimed at vibe coders with a dev background and brainstorm-first builders - whatever shape the task takes, a relevant skill surfaces at the right moment instead of sitting unused in a library nobody browses:
 
-- **`user-prompt-skill-router`** (`UserPromptSubmit`) — inspects the raw prompt text for task-shape signals *before any file is touched*, covering the full dev-lifecycle, not just building. Checked in this order (specific task-stage words before the generic brainstorm catch-all), firing once per category per session:
+- **`user-prompt-skill-router`** (`UserPromptSubmit`): inspects the raw prompt text for task-shape signals *before any file is touched*, covering the full dev-lifecycle, not just building. Checked in this order (specific task-stage words before the generic brainstorm catch-all), firing once per category per session:
 
   | Signal | Suggests |
   |---|---|
@@ -89,12 +89,12 @@ This plugin ships 17 of its own Skills (`skills/`) - not references to ECC/super
   | new build ("let's build...") | `claude-code-guard-hooks:planning` |
   | refactor request | `claude-code-guard-hooks:refactoring` |
   | genuinely open-ended question ("how should I...") | `claude-code-guard-hooks:brainstorming` |
-- **`pre-edit-skill-router`** (`PreToolUse`, Edit/Write/MultiEdit) — once you're editing an actual file, checks [`scripts/config/skill-map.json`](scripts/config/skill-map.json) for that extension *and* for security-sensitive path segments (`auth`, `payment`, `credential`, `token`, etc.) and suggests `claude-code-guard-hooks:reviewing`/`testing` (language-specific mechanical checks are already handled by this plugin's own lint hooks) or, for security-sensitive paths, `claude-code-guard-hooks:security-review`.
-- **`post-edit-recap-marker` + `stop-recap-nudge`** (`PostToolUse` + `Stop`) — at the end of a response that changed at least one file, suggests `claude-code-guard-hooks:recap`: a plain-language, bullet-point summary of what was actually done. Silent on responses that touched nothing.
+- **`pre-edit-skill-router`** (`PreToolUse`, Edit/Write/MultiEdit): once you're editing an actual file, checks [`scripts/config/skill-map.json`](scripts/config/skill-map.json) for that extension *and* for security-sensitive path segments (`auth`, `payment`, `credential`, `token`, etc.) and suggests `claude-code-guard-hooks:reviewing`/`testing` (language-specific mechanical checks are already handled by this plugin's own lint hooks) or, for security-sensitive paths, `claude-code-guard-hooks:security-review`.
+- **`post-edit-recap-marker` + `stop-recap-nudge`** (`PostToolUse` + `Stop`): at the end of a response that changed at least one file, suggests `claude-code-guard-hooks:recap`: a plain-language, bullet-point summary of what was actually done. Silent on responses that touched nothing.
 
 Neither is a forced invocation - Claude Code hooks can't call a skill directly, only the model can - both are non-blocking `additionalContext` nudges, the same mechanism `suggest-compact` already uses. Both maps ship with the plugin and are the same across every project you install it in; edit `skill-map.json`, the `TASK_PATTERNS` array in `user-prompt-skill-router.js`, or the `skills/*/SKILL.md` files directly to change what gets suggested.
 
-Two of the 13 Skills aren't wired to either router: `claude-code-guard-hooks:gate-fact-verification` (invoked by the gate itself, see above) and `claude-code-guard-hooks:verifying` (adapted from superpowers:verification-before-completion), not currently wired to a router category - invoke it directly before any "done"/"fixed"/"passing" claim. It's the natural pair to `stop-test-coverage`: that hook checks a test was *touched*, this skill is the discipline for actually *running* it before claiming success.
+Not all 17 Skills go through the two prompt/file routers above. `claude-code-guard-hooks:gate-fact-verification` is invoked by `gateguard-fact-force` itself (see above). `claude-code-guard-hooks:yagni` and `claude-code-guard-hooks:simplicity` are named directly in the gate's item 2 and item 5 text. `claude-code-guard-hooks:writing` is invoked from inside `brainstorming`, `planning`, `exploring`, and `evaluating` as their closing step, not triggered on its own. `claude-code-guard-hooks:verifying` (adapted from superpowers:verification-before-completion) is suggested by `stop-test-coverage` alongside its test-coverage warning: that hook checks a test was *touched*, this skill is the discipline for actually *running* it before claiming success.
 
 **Provenance**: `debugging` ← superpowers:systematic-debugging · `exploring` ← ecc:search-first + ecc:codebase-onboarding · `planning` ← superpowers:writing-plans · `brainstorming` ← superpowers:brainstorming · `reviewing` ← superpowers:requesting-code-review · `testing` ← superpowers:test-driven-development · `verifying` ← superpowers:verification-before-completion · `refactoring` ← ecc:orch-refine-code · `optimizing` ← ecc:benchmark-optimization-loop · `security-review` ← ecc:security-review (504 lines condensed to a checklist) · `evaluating` and `documenting` are original to this plugin (no strong existing match found).
 
@@ -102,16 +102,16 @@ Two of the 13 Skills aren't wired to either router: `claude-code-guard-hooks:gat
 
 Three more Skills, written in the same Iron-Law style as `debugging`/`testing`/`verifying` rather than as prose advice, directly referenced by the gate itself:
 
-- **`yagni`** (Ponytail's ladder, rung 0) — the strict test for "should this exist at all," split out of `exploring` into its own skill since it's a distinct, prior question from the reuse-ladder search. `gateguard-fact-force` item 2 now names it directly (`"see the yagni skill for the strict test"`).
-- **`simplicity`** (Karpathy's Simplicity First + Surgical Changes, Ponytail's exceptions) — the strict test for scope and abstraction. `gateguard-fact-force` item 5 names it directly the same way.
-- **`writing`** — not a coding skill: the habit of saving `brainstorming`/`planning`/`exploring`/`evaluating` output to `.docs/YYYY-MM-DD-<topic>-<kind>.md` in the project instead of leaving a design or plan only in conversation, where it's gone the moment context compacts. All four of those skills now end with an explicit "save it" step that invokes `writing`.
+- **`yagni`** (Ponytail's ladder, rung 0): the strict test for "should this exist at all," split out of `exploring` into its own skill since it's a distinct, prior question from the reuse-ladder search. `gateguard-fact-force` item 2 now names it directly (`"see the yagni skill for the strict test"`).
+- **`simplicity`** (Karpathy's Simplicity First + Surgical Changes, Ponytail's exceptions): the strict test for scope and abstraction. `gateguard-fact-force` item 5 names it directly the same way.
+- **`writing`**: not a coding skill: the habit of saving `brainstorming`/`planning`/`exploring`/`evaluating` output to `.docs/YYYY-MM-DD-<topic>-<kind>.md` in the project instead of leaving a design or plan only in conversation, where it's gone the moment context compacts. All four of those skills now end with an explicit "save it" step that invokes `writing`.
 
 ## What was deliberately left out
 
-- `cost-tracker`, `ecc-context-monitor` — confirmed false-positive/inaccurate in practice
-- `governance-capture` — gated behind `ECC_GOVERNANCE_CAPTURE=1` in upstream ECC and effectively never enabled; fired thousands of times as a pure no-op
-- `desktop-notify` — better handled by your own notification script
-- `observe-runner`, `evaluate-session`, `ecc-metrics-bridge`, `session-activity-tracker`, `post-bash-dispatcher` — internal telemetry for ECC's own learning loop with no output back to the user
+- `cost-tracker`, `ecc-context-monitor`: confirmed false-positive/inaccurate in practice
+- `governance-capture`: gated behind `ECC_GOVERNANCE_CAPTURE=1` in upstream ECC and effectively never enabled; fired thousands of times as a pure no-op
+- `desktop-notify`: better handled by your own notification script
+- `observe-runner`, `evaluate-session`, `ecc-metrics-bridge`, `session-activity-tracker`, `post-bash-dispatcher`: internal telemetry for ECC's own learning loop with no output back to the user
 
 ## Install
 
