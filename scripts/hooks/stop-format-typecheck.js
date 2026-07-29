@@ -23,6 +23,7 @@ const os = require('os');
 const path = require('path');
 
 const { findProjectRoot, detectFormatter, resolveFormatterBin } = require('../lib/resolve-formatter');
+const { buildAdditionalContext } = require('./pretooluse-visible-output');
 
 const MAX_STDIN = 1024 * 1024;
 // Total ms budget reserved for all batches (leaves headroom below the 300s Stop timeout)
@@ -31,6 +32,12 @@ const TOTAL_BUDGET_MS = 270_000;
 // Characters cmd.exe treats as separators/operators when shell: true is used.
 // Includes spaces and parentheses to guard paths like "C:\Users\John Doe\...".
 const UNSAFE_PATH_CHARS = /[&|<>^%!\s()]/;
+
+// TypeScript errors found this response, collected by typecheckBatch() and
+// handed to the model by run() as additionalContext. Module-level because
+// typecheckBatch is called several levels down from run(); run() clears it
+// on entry so a require()d module can't leak findings between calls.
+const typeErrors = [];
 
 /** Parse the accumulator text into a deduplicated array of file paths. */
 function parseAccumulator(raw) {
@@ -127,8 +134,9 @@ function typecheckBatch(tsConfigDir, editedFiles, timeoutMs) {
       .filter(line => { for (const c of candidates) { if (line.includes(c)) return true; } return false; })
       .slice(0, 10);
     if (relevantLines.length > 0) {
-      process.stderr.write(`[Hook] TypeScript errors in ${path.basename(filePath)}:\n`);
-      relevantLines.forEach(line => process.stderr.write(line + '\n'));
+      // Collected for additionalContext rather than printed: a compiler
+      // error the model can't see is an error it can't fix.
+      typeErrors.push(`[Hook] TypeScript errors in ${path.basename(filePath)}:\n${relevantLines.join('\n')}`);
     }
   }
 }
@@ -183,15 +191,19 @@ function main() {
  * letting the 300s hooks.json timeout govern the full batch.
  *
  * @param {string} rawInput - Raw JSON string from stdin (Stop event payload)
- * @returns {string} The original input (pass-through)
+ * @returns {string|{additionalContext: string[]}} Collected TypeScript
+ *   errors for the model, or the original input when the batch was clean.
  */
 function run(rawInput) {
+  typeErrors.length = 0;
   try {
     main();
   } catch (err) {
+    // Stays on stderr: this is an operator diagnostic about the hook
+    // itself failing, not a finding about the user's code.
     process.stderr.write(`[Hook] stop-format-typecheck error: ${err.message}\n`);
   }
-  return rawInput;
+  return typeErrors.length > 0 ? { additionalContext: typeErrors.slice() } : rawInput;
 }
 
 if (require.main === module) {
@@ -219,7 +231,17 @@ if (require.main === module) {
     if (!output) {
       process.exit(0);
     }
-    process.stdout.write(output, () => process.exit(0));
+    // run() returns either the pass-through string or a findings object;
+    // the object has to be wrapped in the hookSpecificOutput envelope, or
+    // stdout gets "[object Object]".
+    const text =
+      typeof output === 'string'
+        ? output
+        : buildAdditionalContext(output.additionalContext, 'Stop');
+    if (!text) {
+      process.exit(0);
+    }
+    process.stdout.write(text, () => process.exit(0));
   });
 }
 

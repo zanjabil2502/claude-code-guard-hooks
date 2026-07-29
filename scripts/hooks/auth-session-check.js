@@ -17,52 +17,36 @@
 
 'use strict';
 
-const fs = require('fs');
 const { isSecuritySensitivePath } = require('../lib/security-sensitive-path');
-const { hasAuthSessionGap } = require('../lib/auth-session-gap');
+const { checkFileForAuthSessionGap } = require('../lib/auth-session-gap');
 
-const MAX_STDIN = 1024 * 1024;
-
-function log(msg) {
-  process.stderr.write(`${msg}\n`);
-}
 
 function checkFile(filePath) {
-  if (!filePath || !isSecuritySensitivePath(filePath) || !fs.existsSync(filePath)) return;
+  if (!filePath || !isSecuritySensitivePath(filePath)) return '';
+  if (!checkFileForAuthSessionGap(filePath)) return '';
 
-  let content;
-  try {
-    content = fs.readFileSync(filePath, 'utf8');
-  } catch {
-    return;
-  }
-
-  if (hasAuthSessionGap(content)) {
-    log(
-      `[AuthSessionCheck] ${filePath} looks like a login/authenticate route with no visible session/token issuance (no session, jwt, cookie, or Authorization handling found in the file). Verifying a password and returning user data isn't a finished login - see claude-code-guard-hooks:security-review's AuthN/AuthZ checklist. If this is intentional (session handling lives in middleware elsewhere), ignore this.`
-    );
-  }
+  return `[AuthSessionCheck] ${filePath} looks like a login/authenticate route with no visible session/token issuance (no session, jwt, cookie, or Authorization handling found in the file). Verifying a password and returning user data isn't a finished login - see claude-code-guard-hooks:security-review's AuthN/AuthZ checklist. If session handling genuinely lives elsewhere (middleware, a decorator), say so explicitly rather than leaving it unaddressed.`;
 }
 
 function run(rawInput) {
+  let finding = '';
   try {
     const input = JSON.parse(rawInput);
-    checkFile(String(input.tool_input?.file_path || ''));
+    finding = checkFile(String(input.tool_input?.file_path || ''));
   } catch {
     // Ignore parse errors.
   }
-  return rawInput;
+
+  // Returned as additionalContext rather than written to stderr: a hook's
+  // stderr never reaches the model on exit 0, so the entire point of
+  // reading the file back - telling the model the gap survived the write -
+  // was being dropped. Only hookSpecificOutput.additionalContext is
+  // injected into context; run-with-flags.js stamps the hookEventName.
+  return finding ? { additionalContext: [finding] } : rawInput;
 }
 
 if (require.main === module) {
-  let raw = '';
-  process.stdin.setEncoding('utf8');
-  process.stdin.on('data', chunk => {
-    if (raw.length < MAX_STDIN) raw += chunk.substring(0, MAX_STDIN - raw.length);
-  });
-  process.stdin.on('end', () => {
-    process.stdout.write(run(raw));
-  });
+  require('../lib/hook-io').runAsStdinHook(run, 'PostToolUse');
 }
 
 module.exports = { run };

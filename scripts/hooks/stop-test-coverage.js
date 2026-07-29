@@ -18,12 +18,7 @@
 const fs = require('fs');
 const { getAccumFile } = require('./post-edit-source-tracker');
 
-const MAX_STDIN = 1024 * 1024;
 const TEST_PATTERN = /(^|[/\\])(test_|_test\.|\.test\.|\.spec\.)|[/\\](tests?|__tests__|spec)[/\\]/i;
-
-function log(msg) {
-  process.stderr.write(`${msg}\n`);
-}
 
 function run(rawInput) {
   const accumFile = getAccumFile();
@@ -46,28 +41,28 @@ function run(rawInput) {
   const testFiles = paths.filter(p => TEST_PATTERN.test(p));
   const sourceFiles = paths.filter(p => !TEST_PATTERN.test(p));
 
-  if (sourceFiles.length > 0 && testFiles.length === 0) {
-    const preview = sourceFiles.slice(0, 5).join(', ') + (sourceFiles.length > 5 ? `, +${sourceFiles.length - 5} more` : '');
-    log(
-      `[TestCoverage] ${sourceFiles.length} source file(s) changed this response, no test file touched: ${preview}\n` +
-      '[TestCoverage] If any of this covered a branch, loop, parser, or a money/security path, consider adding or updating a test.\n' +
-      '[TestCoverage] Before claiming this response is done, invoke claude-code-guard-hooks:verifying and actually run the check - don\'t assert it passes from memory.'
-    );
-  }
+  if (sourceFiles.length === 0 || testFiles.length > 0) return rawInput;
 
-  return rawInput;
+  const preview = sourceFiles.slice(0, 5).join(', ') + (sourceFiles.length > 5 ? `, +${sourceFiles.length - 5} more` : '');
+
+  // additionalContext, not stderr: this hook's whole ask is "invoke
+  // verifying and actually run the check", and a hook's stderr is
+  // discarded on exit 0 - the model never received the ask. On Stop,
+  // additionalContext is delivered as non-error feedback and the
+  // conversation continues so the model can act on it. The accumulator
+  // file is consumed (unlinked) above, so a continuing conversation with
+  // no further edits won't be nudged again.
+  return {
+    additionalContext: [
+      `[TestCoverage] ${sourceFiles.length} source file(s) changed this response, no test file touched: ${preview}`,
+      '[TestCoverage] If any of this covered a branch, loop, parser, or a money/security path, consider adding or updating a test.',
+      "[TestCoverage] Before claiming this response is done, invoke claude-code-guard-hooks:verifying and actually run the check - don't assert it passes from memory."
+    ]
+  };
 }
 
 if (require.main === module) {
-  let data = '';
-  process.stdin.setEncoding('utf8');
-  process.stdin.on('data', chunk => {
-    if (data.length < MAX_STDIN) data += chunk.substring(0, MAX_STDIN - data.length);
-  });
-  process.stdin.on('end', () => {
-    process.stdout.write(run(data));
-    process.exit(0);
-  });
+  require('../lib/hook-io').runAsStdinHook(run, 'Stop');
 }
 
 module.exports = { run };

@@ -15,7 +15,6 @@ const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
 
-const MAX_STDIN = 1024 * 1024;
 const SHELL_EXTENSIONS = new Set(['.sh', '.bash']);
 
 function exec(command, args, cwd) {
@@ -27,8 +26,12 @@ function binExists(command) {
   return !result.error;
 }
 
-function log(msg) {
-  process.stderr.write(`${msg}\n`);
+// Findings are collected, not printed - see a11y-check.js. Hook stderr is
+// discarded on exit 0; additionalContext is what reaches the model.
+const findings = [];
+
+function note(msg) {
+  findings.push(String(msg));
 }
 
 function checkFile(filePath) {
@@ -40,7 +43,7 @@ function checkFile(filePath) {
   filePath = path.resolve(filePath);
   const result = exec('shellcheck', [filePath], path.dirname(filePath));
   if (result.stdout && result.stdout.trim()) {
-    log(`[Shellcheck] issues found in ${filePath}:\n${result.stdout.trim()}`);
+    note(`[Shellcheck] issues found in ${filePath}:\n${result.stdout.trim()}`);
   }
 }
 
@@ -51,18 +54,11 @@ function run(rawInput) {
   } catch {
     // Ignore parse errors.
   }
-  return rawInput;
+  return findings.length > 0 ? { additionalContext: findings } : rawInput;
 }
 
 if (require.main === module) {
-  let raw = '';
-  process.stdin.setEncoding('utf8');
-  process.stdin.on('data', chunk => {
-    if (raw.length < MAX_STDIN) raw += chunk.substring(0, MAX_STDIN - raw.length);
-  });
-  process.stdin.on('end', () => {
-    process.stdout.write(run(raw));
-  });
+  require('../lib/hook-io').runAsStdinHook(run, 'PostToolUse');
 }
 
 module.exports = { run };

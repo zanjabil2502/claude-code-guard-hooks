@@ -19,7 +19,6 @@ const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
 
-const MAX_STDIN = 1024 * 1024;
 
 const MANIFESTS = {
   'package.json': { bin: 'npm', args: ['audit', '--audit-level=high'] },
@@ -40,8 +39,12 @@ function binExists(command) {
   return !result.error;
 }
 
-function log(msg) {
-  process.stderr.write(`${msg}\n`);
+// Findings are collected, not printed - see a11y-check.js. Hook stderr is
+// discarded on exit 0; additionalContext is what reaches the model.
+const findings = [];
+
+function note(msg) {
+  findings.push(String(msg));
 }
 
 function checkFile(filePath) {
@@ -60,7 +63,7 @@ function checkFile(filePath) {
   // vulnerabilities rather than trying to parse exit codes (npm audit exits
   // non-zero even for low-severity findings we don't want to nag about here).
   if (output && /vulnerabilit(y|ies)|advisor(y|ies)|CVE-/i.test(output)) {
-    log(`[DependencyAudit] ${manifest.bin} found issues after editing ${basename}:\n${output}`);
+    note(`[DependencyAudit] ${manifest.bin} found issues after editing ${basename}:\n${output}`);
   }
 }
 
@@ -71,18 +74,11 @@ function run(rawInput) {
   } catch {
     // Ignore parse errors.
   }
-  return rawInput;
+  return findings.length > 0 ? { additionalContext: findings } : rawInput;
 }
 
 if (require.main === module) {
-  let raw = '';
-  process.stdin.setEncoding('utf8');
-  process.stdin.on('data', chunk => {
-    if (raw.length < MAX_STDIN) raw += chunk.substring(0, MAX_STDIN - raw.length);
-  });
-  process.stdin.on('end', () => {
-    process.stdout.write(run(raw));
-  });
+  require('../lib/hook-io').runAsStdinHook(run, 'PostToolUse');
 }
 
 module.exports = { run };

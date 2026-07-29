@@ -16,11 +16,16 @@
 const fs = require('fs');
 const path = require('path');
 
-const MAX_STDIN = 1024 * 1024;
 const MARKUP_EXT = new Set(['.jsx', '.tsx', '.html']);
 
-function log(msg) {
-  process.stderr.write(`${msg}\n`);
+// Findings are collected, not printed. A hook's stderr is discarded on
+// exit 0, so anything written there never reaches the model - run()
+// returns these as hookSpecificOutput.additionalContext instead, which is
+// the only channel that injects text into the model's context.
+const findings = [];
+
+function note(msg) {
+  findings.push(String(msg));
 }
 
 function checkFile(filePath) {
@@ -68,7 +73,7 @@ function checkFile(filePath) {
   }
 
   if (issues.length > 0) {
-    log(`[A11y] Possible accessibility gaps in ${filePath}:\n- ${issues.join('\n- ')}`);
+    note(`[A11y] Possible accessibility gaps in ${filePath}:\n- ${issues.join('\n- ')}`);
   }
 }
 
@@ -79,18 +84,14 @@ function run(rawInput) {
   } catch {
     // Ignore parse errors.
   }
-  return rawInput;
+  return findings.length > 0 ? { additionalContext: findings } : rawInput;
 }
 
+// Required lazily: run-with-flags.js require()s this module and resolves
+// run()'s return value itself, so the standalone path's helper is only
+// needed when this file is executed directly.
 if (require.main === module) {
-  let raw = '';
-  process.stdin.setEncoding('utf8');
-  process.stdin.on('data', chunk => {
-    if (raw.length < MAX_STDIN) raw += chunk.substring(0, MAX_STDIN - raw.length);
-  });
-  process.stdin.on('end', () => {
-    process.stdout.write(run(raw));
-  });
+  require('../lib/hook-io').runAsStdinHook(run, 'PostToolUse');
 }
 
 module.exports = { run };

@@ -104,28 +104,21 @@ function run(inputOrRaw) {
     findings.push(...detectSignals(content));
   }
 
-  return {
-    exitCode: 0,
-    stdout: typeof rawInput === 'string' ? rawInput : '',
-    stderr: buildWarning(frontendPaths, findings),
-  };
+  const warning = buildWarning(frontendPaths, findings);
+  if (!warning) {
+    return { exitCode: 0, stdout: typeof rawInput === 'string' ? rawInput : '' };
+  }
+
+  // additionalContext, not stderr: design findings are worth something only
+  // if the model can act on them, and a hook's stderr is discarded on exit
+  // 0. stdout now carries the envelope instead of echoing the input back -
+  // for an advisory PostToolUse hook that's the right trade, since the
+  // harness treats a missing echo as "no opinion".
+  return { exitCode: 0, additionalContext: warning };
 }
 
 module.exports = { run };
 
 if (require.main === module) {
-  let raw = '';
-  process.stdin.setEncoding('utf8');
-  process.stdin.on('data', chunk => {
-    if (raw.length < MAX_STDIN) {
-      const remaining = MAX_STDIN - raw.length;
-      raw += chunk.substring(0, remaining);
-    }
-  });
-  process.stdin.on('end', () => {
-    const result = run(raw);
-    if (result.stderr) process.stderr.write(`${result.stderr}\n`);
-    process.stdout.write(typeof result.stdout === 'string' ? result.stdout : raw);
-    process.exit(Number.isInteger(result.exitCode) ? result.exitCode : 0);
-  });
+  require('../lib/hook-io').runAsStdinHook(run, 'PostToolUse');
 }

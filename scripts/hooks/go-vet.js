@@ -17,7 +17,6 @@ const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
 
-const MAX_STDIN = 1024 * 1024;
 
 function exec(command, args, cwd) {
   return spawnSync(command, args, { cwd, encoding: 'utf8', timeout: 20000 });
@@ -37,8 +36,12 @@ function findModuleRoot(startDir) {
   return null;
 }
 
-function log(msg) {
-  process.stderr.write(`${msg}\n`);
+// Findings are collected, not printed - see a11y-check.js. Hook stderr is
+// discarded on exit 0; additionalContext is what reaches the model.
+const findings = [];
+
+function note(msg) {
+  findings.push(String(msg));
 }
 
 function checkFile(filePath) {
@@ -53,7 +56,7 @@ function checkFile(filePath) {
 
   const result = exec('go', ['vet', '.'], pkgDir);
   if (result.stderr && result.stderr.trim()) {
-    log(`[GoVet] go vet found issues in ${pkgDir}:\n${result.stderr.trim()}`);
+    note(`[GoVet] go vet found issues in ${pkgDir}:\n${result.stderr.trim()}`);
   }
 }
 
@@ -64,18 +67,11 @@ function run(rawInput) {
   } catch {
     // Ignore parse errors.
   }
-  return rawInput;
+  return findings.length > 0 ? { additionalContext: findings } : rawInput;
 }
 
 if (require.main === module) {
-  let raw = '';
-  process.stdin.setEncoding('utf8');
-  process.stdin.on('data', chunk => {
-    if (raw.length < MAX_STDIN) raw += chunk.substring(0, MAX_STDIN - raw.length);
-  });
-  process.stdin.on('end', () => {
-    process.stdout.write(run(raw));
-  });
+  require('../lib/hook-io').runAsStdinHook(run, 'PostToolUse');
 }
 
 module.exports = { run };

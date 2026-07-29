@@ -20,7 +20,6 @@ const { spawnSync } = require('child_process');
 
 const { findProjectRoot, detectFormatter, resolveFormatterBin } = require('../lib/resolve-formatter');
 
-const MAX_STDIN = 1024 * 1024;
 
 /**
  * Execute a command synchronously, returning the spawnSync result.
@@ -44,8 +43,12 @@ function exec(command, args, cwd = process.cwd()) {
  *
  * @param {string} msg - Message to log
  */
-function log(msg) {
-  process.stderr.write(`${msg}\n`);
+// Findings are collected, not printed - see a11y-check.js. Hook stderr is
+// discarded on exit 0; additionalContext is what reaches the model.
+const findings = [];
+
+function note(msg) {
+  findings.push(String(msg));
 }
 
 /**
@@ -83,7 +86,7 @@ function maybeRunQualityGate(filePath) {
       if (fix) args.push('--write');
       const result = exec(resolved.bin, args, projectRoot);
       if (result.status !== 0 && strict) {
-        log(`[QualityGate] Biome check failed for ${filePath}`);
+        note(`[QualityGate] Biome check failed for ${filePath}`);
       }
       return;
     }
@@ -94,7 +97,7 @@ function maybeRunQualityGate(filePath) {
       const args = [...resolved.prefix, fix ? '--write' : '--check', filePath];
       const result = exec(resolved.bin, args, projectRoot);
       if (result.status !== 0 && strict) {
-        log(`[QualityGate] Prettier check failed for ${filePath}`);
+        note(`[QualityGate] Prettier check failed for ${filePath}`);
       }
       return;
     }
@@ -107,14 +110,14 @@ function maybeRunQualityGate(filePath) {
     if (fix) {
       const r = exec('gofmt', ['-w', filePath]);
       if (r.status !== 0 && strict) {
-        log(`[QualityGate] gofmt failed for ${filePath}`);
+        note(`[QualityGate] gofmt failed for ${filePath}`);
       }
     } else if (strict) {
       const r = exec('gofmt', ['-l', filePath]);
       if (r.status !== 0) {
-        log(`[QualityGate] gofmt failed for ${filePath}`);
+        note(`[QualityGate] gofmt failed for ${filePath}`);
       } else if (r.stdout && r.stdout.trim()) {
-        log(`[QualityGate] gofmt check failed for ${filePath}`);
+        note(`[QualityGate] gofmt check failed for ${filePath}`);
       }
     }
     return;
@@ -126,7 +129,7 @@ function maybeRunQualityGate(filePath) {
     args.push(filePath);
     const r = exec('ruff', args);
     if (r.status !== 0 && strict) {
-      log(`[QualityGate] Ruff check failed for ${filePath}`);
+      note(`[QualityGate] Ruff check failed for ${filePath}`);
     }
   }
 }
@@ -135,7 +138,8 @@ function maybeRunQualityGate(filePath) {
  * Core logic — exported so run-with-flags.js can call directly.
  *
  * @param {string} rawInput - Raw JSON string from stdin
- * @returns {string} The original input (pass-through)
+ * @returns {string|{additionalContext: string[]}} Findings for the model,
+ *   or the original input (pass-through) when there is nothing to report.
  */
 function run(rawInput) {
   try {
@@ -145,24 +149,12 @@ function run(rawInput) {
   } catch {
     // Ignore parse errors.
   }
-  return rawInput;
+  return findings.length > 0 ? { additionalContext: findings } : rawInput;
 }
 
 // ── stdin entry point (backwards-compatible) ────────────────────
 if (require.main === module) {
-  let raw = '';
-  process.stdin.setEncoding('utf8');
-  process.stdin.on('data', chunk => {
-    if (raw.length < MAX_STDIN) {
-      const remaining = MAX_STDIN - raw.length;
-      raw += chunk.substring(0, remaining);
-    }
-  });
-
-  process.stdin.on('end', () => {
-    const result = run(raw);
-    process.stdout.write(result);
-  });
+  require('../lib/hook-io').runAsStdinHook(run, 'PostToolUse');
 }
 
 module.exports = { run };

@@ -51,7 +51,31 @@ something outside this session's blast radius.
   it clearly, and make it easy to correct after the fact instead of leaving
   the task half-done.
 
-## 5. What this is not
+## 5. Emit it on a channel that exists
+
+A checkpoint nobody receives is the same as no checkpoint. Two directions,
+two channels, and neither of them is stderr:
+
+- **Hook → model.** A hook that has decided clarification is needed must
+  emit it as `hookSpecificOutput.additionalContext` on **stdout**, or as a
+  `PreToolUse` `permissionDecisionReason` when it is denying. A hook's
+  stderr is discarded on exit 0 — writing a HITL prompt there means the
+  model never learns a fork was raised, and "confirm you asked" becomes a
+  requirement nothing could satisfy. (`gateguard-fact-force`'s item 7 rides
+  the deny channel, so it is already visible; anything added later has to
+  meet the same bar.)
+- **Model → user.** `AskUserQuestion`, not prose. Not a style preference: a
+  question buried in a paragraph is easy to skim past, and it leaves no
+  tool-call record — so nothing downstream can tell a fork that was
+  genuinely raised from one that was silently assumed away.
+
+The rule in one line: **if it is worth stopping for, it is worth emitting
+where it lands.** When neither channel is available (a headless run, a
+script that cannot pause), fall back to step 4's bounded behaviour —
+proceed on the safest assumption and flag it loudly — rather than raising a
+fork into the void.
+
+## 6. What this is not
 
 Not a license to ask before doing any work — the default is still "do the
 work, surface assumptions inline." This checkpoint exists for the specific
@@ -67,6 +91,15 @@ routine step in every task.
   (architecture preferences, risk-tolerance calls, "which error is the real
   one") — each references this skill rather than repeating the classification
   logic.
-- Not a hook — this is a judgment call only the model can make (a script
-  can't tell "ambiguous" from "just needs a grep"), so nothing here is
-  auto-enforced. It's a checklist to reach for, not a gate.
+- Half-enforced, and it's worth knowing which half. `gateguard-fact-force`
+  asks item 7 on the first edit of every file, and it no longer takes your
+  word for the part it can check: `AskUserQuestion` is a `tool_use`, so the
+  gate counts the real ones in the transcript and states the count back to
+  you. "I already asked" stops being an answer available for free.
+  `stop-review-nudge` states the same fact again on escalated responses,
+  right before the response would have ended.
+  What stays a judgment call is the half no script can reach — deciding
+  that a fork is *genuinely* user-only rather than something a grep would
+  have settled. The gate can prove an ask happened; it can't prove one was
+  warranted, or that a missing one should have been. That part is on you,
+  which is what the rest of this checklist is for.

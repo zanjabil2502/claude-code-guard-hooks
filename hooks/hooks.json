@@ -356,10 +356,10 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/hooks/run-with-flags.js\" stop:review-nudge scripts/hooks/stop-review-nudge.js standard,strict"
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/hooks/run-with-flags.js\" stop:review-nudge scripts/hooks/stop-review-nudge.js minimal,standard,strict"
           }
         ],
-        "description": "Suggest a review when at least one file changed this response - closes the loop with gateguard-fact-force. Escalates to adversarial-review instead of reviewing when a security-sensitive path or 3+ files were touched",
+        "description": "Requires a review when at least one file changed this response - closes the loop with gateguard-fact-force. Escalates to adversarial-review instead of reviewing when a security-sensitive path or 3+ files were touched. Non-blocking nudge on standard/minimal; blocks (transcript-verified, safety-valve capped) until the required skill is invoked on strict",
         "id": "stop:review-nudge"
       }
     ],

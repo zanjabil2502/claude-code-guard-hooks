@@ -26,8 +26,9 @@ const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const { extractCommandSubstitutions, extractSubshellGroups, extractBraceGroups } = require('../lib/shell-substitution');
-const { wasSkillInvoked } = require('../lib/skill-invocation-check');
+const { wasSkillInvoked, countUserQuestions } = require('../lib/skill-invocation-check');
 const { isSecuritySensitivePath } = require('../lib/security-sensitive-path');
+const { sanitizePath } = require('../lib/sanitize-path');
 
 // Session state — scoped per session to avoid cross-session races.
 const STATE_DIR = process.env.GATEGUARD_STATE_DIR || path.join(process.env.HOME || process.env.USERPROFILE || '/tmp', '.gateguard');
@@ -50,6 +51,14 @@ const EDIT_WRITE_HOOK_ID = 'pre:edit-write:gateguard-fact-force';
 // gap in the per-file gate).
 const SKILL_VERIFIED_SESSION_KEY = '__skill_verified__';
 const VERIFICATION_SKILL_NAME = 'claude-code-guard-hooks:gate-fact-verification';
+
+// Same enforcement pattern as above, scoped to security-sensitive paths: item
+// 8's facts are self-reported, not verified - this closes that gap the same
+// way SKILL_VERIFIED_SESSION_KEY closes it for gate-fact-verification. Fires
+// at most once per session (on the first security-sensitive file touched),
+// not once per file.
+const SECURITY_REVIEW_VERIFIED_SESSION_KEY = '__security_review_verified__';
+const SECURITY_REVIEW_SKILL_NAME = 'claude-code-guard-hooks:security-review';
 const BASH_HOOK_ID = 'pre:bash:gateguard-fact-force';
 const CCGH_DISABLE_VALUES = new Set(['0', 'false', 'off', 'disabled', 'disable']);
 const CCGH_ENABLE_VALUES = new Set(['1', 'true', 'on', 'enabled', 'enable', 'yes']);
@@ -927,19 +936,7 @@ function isChecked(key) {
   }
 })();
 
-// --- Sanitize file path against injection ---
-
-function sanitizePath(filePath) {
-  // Strip control chars (including null), bidi overrides, and newlines
-  let sanitized = '';
-  for (const char of String(filePath || '')) {
-    const code = char.codePointAt(0);
-    const isAsciiControl = code <= 0x1f || code === 0x7f;
-    const isBidiOverride = (code >= 0x200e && code <= 0x200f) || (code >= 0x202a && code <= 0x202e) || (code >= 0x2066 && code <= 0x2069);
-    sanitized += isAsciiControl || isBidiOverride ? ' ' : char;
-  }
-  return sanitized.trim().slice(0, 500);
-}
+// --- Sanitize file path against injection (shared: scripts/lib/sanitize-path.js) ---
 
 function normalizeForMatch(value) {
   return String(value || '')
@@ -1023,22 +1020,54 @@ function isReadOnlyGitIntrospection(command) {
 
 // --- Gate messages ---
 
-function editGateMsg(filePath) {
-  const safe = sanitizePath(filePath);
+// Items 3-7 are identical regardless of whether this is an edit or a new
+// file - only items 1-2 differ (importers/root-cause vs YAGNI/reuse). Item 8
+// is conditional (security-sensitive paths only). Shared here so a wording
+// fix can't land in one gate message and silently drift from the other.
+/**
+ * Item 7, phrased against what the transcript actually shows.
+ *
+ * The old wording ("confirm you asked via AskUserQuestion") was a pure
+ * self-report - the exact pattern the rest of this gate exists to distrust.
+ * A hook still can't detect that a user-only fork *exists*; that's a
+ * judgment only the model can make. But AskUserQuestion is a tool_use, so
+ * whether an ask actually happened IS observable - and stating that
+ * observation removes "I already asked" as an answer available for free.
+ *
+ * @param {number} askCount - AskUserQuestion tool_use records seen this session
+ */
+function hitlGateItem(askCount) {
+  const base =
+    '7. If investigation surfaced a fork only the user can resolve (a preference, a proprietary fact, a judgment call — see the `hitl-checkpoint` skill) rather than something findable by reading/grepping, name it and ask via AskUserQuestion. Otherwise state none exists.';
+  if (askCount > 0) {
+    return `${base} Transcript fact: AskUserQuestion has been used ${askCount} time(s) this session — if you're relying on one of those, say which fork it settled.`;
+  }
+  return `${base} Transcript fact: AskUserQuestion has not been used this session, so "I already asked" isn't available as an answer — either ask now or state that no such fork exists.`;
+}
+
+function sharedGateItems(filePath, askCount) {
   const items = [
-    '1. List ALL files that import/require this file (search the tree — Glob/Grep, or find/grep via Bash). If this is a bug fix, confirm the fix belongs here — the shared location all callers route through — not scattered into individual call sites.',
-    '2. List the public functions/classes affected by this change',
     '3. If this file reads/writes data files, show field names, structure, and date format (use redacted or synthetic values, not raw production data)',
     "4. Quote the user's current instruction verbatim",
     '5. Confirm this is the minimum change (see the `simplicity` skill for the strict test): no speculative abstractions, no unrelated cleanup, every line traces to the instruction above. If a simpler approach exists, say so instead of proceeding. Exception: do not strip input validation at trust boundaries, error handling that prevents data loss, or security/accessibility requirements for the sake of "simplicity".',
     '6. If this touches a branch, loop, parser, or a money/security-relevant path, name the one runnable check (an assert-based test or small script) you will leave behind to verify it.',
-    '7. If investigation surfaced a fork only the user can resolve (a preference, a proprietary fact, a judgment call — see the `hitl-checkpoint` skill) rather than something findable by reading/grepping, name it and confirm you asked via AskUserQuestion. Otherwise state none exists.'
+    hitlGateItem(askCount)
   ];
   if (isSecuritySensitivePath(filePath)) {
     items.push(
       '8. This path is security-sensitive (see `security-review`). If this is a login/authenticate endpoint, confirm it will issue a session/token on success (not just verify credentials and return user data) and has rate-limiting or lockout against brute-force — a PostToolUse check will re-verify this after the write.'
     );
   }
+  return items;
+}
+
+function editGateMsg(filePath, askCount) {
+  const safe = sanitizePath(filePath);
+  const items = [
+    '1. List ALL files that import/require this file (search the tree — Glob/Grep, or find/grep via Bash). If this is a bug fix, confirm the fix belongs here — the shared location all callers route through — not scattered into individual call sites.',
+    '2. List the public functions/classes affected by this change',
+    ...sharedGateItems(filePath, askCount)
+  ];
   return [
     '[Fact-Forcing Gate]',
     '',
@@ -1050,22 +1079,13 @@ function editGateMsg(filePath) {
   ].join('\n');
 }
 
-function writeGateMsg(filePath) {
+function writeGateMsg(filePath, askCount) {
   const safe = sanitizePath(filePath);
   const items = [
     '1. Name the file(s) and line(s) that will call this new file',
     '2. YAGNI first (see the `yagni` skill for the strict test): is this file/feature actually needed for the instruction above, or speculative ("in case it\'s needed later")? If speculative, stop here and say so in one line instead of proceeding. If needed: confirm no existing file, stdlib function, native platform feature, or already-installed dependency already solves it (search the tree — Glob/Grep, or find/grep via Bash; check package.json/requirements for what is already available)',
-    '3. If this file reads/writes data files, show field names, structure, and date format (use redacted or synthetic values, not raw production data)',
-    "4. Quote the user's current instruction verbatim",
-    '5. Confirm this is the minimum change (see the `simplicity` skill for the strict test): no speculative abstractions, no unrelated cleanup, every line traces to the instruction above. If a simpler approach exists, say so instead of proceeding. Exception: do not strip input validation at trust boundaries, error handling that prevents data loss, or security/accessibility requirements for the sake of "simplicity".',
-    '6. If this touches a branch, loop, parser, or a money/security-relevant path, name the one runnable check (an assert-based test or small script) you will leave behind to verify it.',
-    '7. If investigation surfaced a fork only the user can resolve (a preference, a proprietary fact, a judgment call — see the `hitl-checkpoint` skill) rather than something findable by reading/grepping, name it and confirm you asked via AskUserQuestion. Otherwise state none exists.'
+    ...sharedGateItems(filePath, askCount)
   ];
-  if (isSecuritySensitivePath(filePath)) {
-    items.push(
-      '8. This path is security-sensitive (see `security-review`). If this is a login/authenticate endpoint, confirm it will issue a session/token on success (not just verify credentials and return user data) and has rate-limiting or lockout against brute-force — a PostToolUse check will re-verify this after the write.'
-    );
-  }
   return [
     '[Fact-Forcing Gate]',
     '',
@@ -1116,13 +1136,41 @@ function destructiveBashMsg() {
  * model turn). Reuses editGateMsg/writeGateMsg's text verbatim - splices in
  * one line rather than duplicating the numbered fact list.
  */
-function combinedSkillAndFactsMsg(toolName, filePath) {
-  const factsMsg = toolName === 'Edit' ? editGateMsg(filePath) : writeGateMsg(filePath);
+function combinedSkillAndFactsMsg(toolName, filePath, askCount) {
+  const factsMsg = toolName === 'Edit' ? editGateMsg(filePath, askCount) : writeGateMsg(filePath, askCount);
   const skillLine = `First, invoke the skill \`${VERIFICATION_SKILL_NAME}\` (Skill tool, skill: "${VERIFICATION_SKILL_NAME}") — it walks through verifying each fact below instead of asserting it from memory.`;
   const lines = factsMsg.split('\n');
   // lines: [0]='[Fact-Forcing Gate]', [1]='', [2]='Before creating/editing X, present these facts:'
   lines.splice(2, 0, skillLine, '');
   return lines.join('\n');
+}
+
+/**
+ * Same rationale as combinedSkillAndFactsMsg: combine the security-review
+ * requirement with this file's facts prompt into one deny instead of two,
+ * for the common case of a fresh security-sensitive file. Marked checked by
+ * the caller, so once security-review is verified on retry, the per-file
+ * gate below allows straight through.
+ */
+function combinedSecurityReviewAndFactsMsg(toolName, filePath, askCount) {
+  const factsMsg = toolName === 'Edit' ? editGateMsg(filePath, askCount) : writeGateMsg(filePath, askCount);
+  const skillLine = `First, invoke the skill \`${SECURITY_REVIEW_SKILL_NAME}\` (Skill tool, skill: "${SECURITY_REVIEW_SKILL_NAME}") and run its checklist against this change — item 8 below only asks you to self-report session/token intent, this runs the full checklist.`;
+  const lines = factsMsg.split('\n');
+  lines.splice(2, 0, skillLine, '');
+  return lines.join('\n');
+}
+
+function securityReviewRequiredMsg(filePath) {
+  const safe = sanitizePath(filePath);
+  return [
+    '[Fact-Forcing Gate]',
+    '',
+    `${safe} is a security-sensitive path. Before proceeding, invoke the skill \`${SECURITY_REVIEW_SKILL_NAME}\` (Skill tool, skill: "${SECURITY_REVIEW_SKILL_NAME}") and run its checklist against this change.`,
+    '',
+    "Item 8's facts ask you to state session/token and rate-limiting intent; this actually runs the full checklist (secrets, input validation, AuthN/AuthZ, output, third-party integrations, and more) instead of a self-report. Fires once per session, not once per file.",
+    '',
+    'Invoke the skill, then retry the same operation.'
+  ].join('\n');
 }
 
 function skillRequiredMsg() {
@@ -1214,9 +1262,21 @@ function run(rawInput) {
   const inSubagent = isSubagentInvocation(data);
 
   const isEditWriteTool = toolName === 'Edit' || toolName === 'Write' || toolName === 'MultiEdit';
-  if (isEditWriteTool && !inSubagent && !isChecked(SKILL_VERIFIED_SESSION_KEY)) {
+
+  // Read lazily and at most once: item 7 needs it only when a deny message
+  // is actually built, and the allow path is the hot one - every Edit/Write
+  // after the first goes through here.
+  let askCountCache = null;
+  const askCount = () => {
+    if (askCountCache === null) askCountCache = countUserQuestions(data.transcript_path);
+    return askCountCache;
+  };
+
+  let skillVerified = isChecked(SKILL_VERIFIED_SESSION_KEY);
+  if (isEditWriteTool && !inSubagent && !skillVerified) {
     if (wasSkillInvoked(data.transcript_path, VERIFICATION_SKILL_NAME)) {
       markChecked(SKILL_VERIFIED_SESSION_KEY);
+      skillVerified = true;
     } else if ((toolName === 'Edit' || toolName === 'Write') && toolInput.file_path && !isClaudeSettingsPath(toolInput.file_path) && !isChecked(toolInput.file_path)) {
       // Combine the skill requirement with this file's facts prompt into one
       // deny (hemat: one deny/retry cycle instead of two for the session's
@@ -1225,7 +1285,7 @@ function run(rawInput) {
       // through instead of asking the same facts twice.
       const { ok } = markCheckedAndCountDenial(toolInput.file_path);
       if (!ok) return allowWithStateWarning();
-      return denyResult(combinedSkillAndFactsMsg(toolName, toolInput.file_path));
+      return denyResult(combinedSkillAndFactsMsg(toolName, toolInput.file_path, askCount()));
     } else {
       // MultiEdit, no resolvable single file, or file already checked —
       // deliberately does NOT mark checked here: re-verifies against the
@@ -1233,6 +1293,43 @@ function run(rawInput) {
       // so a bare retry cannot satisfy this the way it satisfies the
       // per-file gate below.
       return denyResult(skillRequiredMsg());
+    }
+  }
+
+  // Security-sensitive paths get a second, narrower enforcement: item 8 in
+  // the facts prompt below only asks the model to self-report session/token
+  // and rate-limiting intent - this actually verifies claude-code-guard-hooks:
+  // security-review was invoked, the same way the block above verifies
+  // gate-fact-verification. Only after the general investigation skill is
+  // already satisfied, so this never fires before that one has.
+  if (isEditWriteTool && !inSubagent && skillVerified && !isChecked(SECURITY_REVIEW_VERIFIED_SESSION_KEY)) {
+    // Edit, Write, and MultiEdit all carry exactly one file_path at the
+    // top level of tool_input - MultiEdit's edits[] entries never carry
+    // their own file_path (confirmed by the real tool schema and by
+    // diff-size-nudge.js's/post-edit-review-marker.js's identical handling
+    // of this same shape). An earlier version of this check looked for
+    // edit.file_path on MultiEdit's edits[], which is always undefined -
+    // silently disabling this entire block for any MultiEdit call.
+    const securitySensitiveFilePath = isSecuritySensitivePath(toolInput.file_path || '') ? toolInput.file_path : null;
+
+    if (securitySensitiveFilePath) {
+      if (wasSkillInvoked(data.transcript_path, SECURITY_REVIEW_SKILL_NAME)) {
+        markChecked(SECURITY_REVIEW_VERIFIED_SESSION_KEY);
+      } else if (
+        (toolName === 'Edit' || toolName === 'Write') &&
+        !isClaudeSettingsPath(toolInput.file_path) &&
+        !isChecked(toolInput.file_path)
+      ) {
+        // Fresh file: combine into one deny instead of two (hemat, same
+        // reasoning as combinedSkillAndFactsMsg above).
+        const { ok } = markCheckedAndCountDenial(toolInput.file_path);
+        if (!ok) return allowWithStateWarning();
+        return denyResult(combinedSecurityReviewAndFactsMsg(toolName, toolInput.file_path, askCount()));
+      } else {
+        // Already-checked file or MultiEdit: facts already presented
+        // previously, only the skill invocation is still missing.
+        return denyResult(securityReviewRequiredMsg(securitySensitiveFilePath));
+      }
     }
   }
 
@@ -1255,7 +1352,7 @@ function run(rawInput) {
         const action = toolName === 'Edit' ? 'edit' : 'creation';
         return denyResult(condensedGateMsg(action, filePath, denials), { includeRecoveryHint: false });
       }
-      return denyResult(toolName === 'Edit' ? editGateMsg(filePath) : writeGateMsg(filePath));
+      return denyResult(toolName === 'Edit' ? editGateMsg(filePath, askCount()) : writeGateMsg(filePath, askCount()));
     }
 
     return rawInput; // allow
@@ -1266,19 +1363,22 @@ function run(rawInput) {
       return rawInput; // parent session already passed the first-touch file gate
     }
 
-    const edits = toolInput.edits || [];
-    for (const edit of edits) {
-      const filePath = edit.file_path || '';
-      if (filePath && !isClaudeSettingsPath(filePath) && !isChecked(filePath)) {
-        const { ok, denials } = markCheckedAndCountDenial(filePath);
-        if (!ok) {
-          return allowWithStateWarning();
-        }
-        if (denials > getFullDenialBudget()) {
-          return denyResult(condensedGateMsg('edit', filePath, denials), { includeRecoveryHint: false });
-        }
-        return denyResult(editGateMsg(filePath));
+    // MultiEdit carries exactly one file_path at the top level of
+    // tool_input, shared by every entry in tool_input.edits - the edits
+    // themselves never carry their own file_path. Looping over edits[]
+    // looking for edit.file_path (as an earlier version of this gate did)
+    // always finds undefined, so the gate silently never fired for any
+    // file edited exclusively via MultiEdit.
+    const filePath = toolInput.file_path || '';
+    if (filePath && !isClaudeSettingsPath(filePath) && !isChecked(filePath)) {
+      const { ok, denials } = markCheckedAndCountDenial(filePath);
+      if (!ok) {
+        return allowWithStateWarning();
       }
+      if (denials > getFullDenialBudget()) {
+        return denyResult(condensedGateMsg('edit', filePath, denials), { includeRecoveryHint: false });
+      }
+      return denyResult(editGateMsg(filePath, askCount()));
     }
     return rawInput; // allow
   }

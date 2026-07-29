@@ -17,37 +17,45 @@
 
 'use strict';
 
-const crypto = require('crypto');
 const fs = require('fs');
-const os = require('os');
-const path = require('path');
+const { getSessionScopedTempFile, clearIfStale } = require('../lib/session-scoped-temp-file');
 
 const MAX_STDIN = 1024 * 1024;
+// A marker older than this is assumed to be leftover from a response whose
+// Stop-time cleanup never ran (session aborted mid-response) - cleared before
+// the next response's paths are appended, instead of accumulating forever.
+// 30 minutes, not 10: stop-review-nudge.js can deliberately keep this same
+// marker alive across a strict-mode block/retry while adversarial-review
+// runs (2-3 reviewer subagents, a refuter per finding, then fixing Critical
+// findings) - a review taking longer than 10 minutes shouldn't have its
+// marker wiped out from under that in-flight retry.
+const STALE_MARKER_MS = 30 * 60 * 1000;
 
 function getMarkerFile() {
-  const raw =
-    process.env.CLAUDE_SESSION_ID ||
-    crypto.createHash('sha1').update(process.cwd()).digest('hex').slice(0, 12);
-  const sessionId = raw.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 64);
-  return path.join(os.tmpdir(), `ccgh-review-marker-${sessionId}.txt`);
+  return getSessionScopedTempFile('ccgh-review-marker-');
 }
 
+// Recorded when a qualifying tool fired but carried no usable file_path -
+// readChangedPaths filters out blank lines, so an empty append would vanish
+// entirely and leave changedPaths as if nothing happened at all. This keeps
+// "a qualifying tool fired" true even when "which path" is unknown.
+const UNKNOWN_FILE_PLACEHOLDER = '(unknown file)';
+
 function appendPath(filePath) {
-  if (filePath) fs.appendFileSync(getMarkerFile(), filePath + '\n', 'utf8');
+  const markerFile = getMarkerFile();
+  clearIfStale(markerFile, STALE_MARKER_MS);
+  fs.appendFileSync(markerFile, (filePath || UNKNOWN_FILE_PLACEHOLDER) + '\n', 'utf8');
 }
 
 function run(rawInput) {
   try {
     const input = JSON.parse(rawInput);
     const toolName = String(input.tool_name || '');
-    if (toolName === 'Edit' || toolName === 'Write') {
+    if (toolName === 'Edit' || toolName === 'Write' || toolName === 'MultiEdit') {
+      // MultiEdit carries one file_path at the top level, shared by every
+      // entry in tool_input.edits - the edits themselves don't carry their
+      // own file_path, so there's nothing further to collect from them.
       appendPath(input.tool_input?.file_path);
-    } else if (toolName === 'MultiEdit') {
-      appendPath(input.tool_input?.file_path);
-      const edits = input.tool_input?.edits;
-      if (Array.isArray(edits)) {
-        for (const edit of edits) appendPath(edit?.file_path);
-      }
     }
   } catch {
     // Invalid input — pass through

@@ -4,8 +4,15 @@
  *
  * Suggests invoking the `recap` skill when at least one Edit/Write/
  * MultiEdit happened this response - a plain-language, bullet-point
- * summary of what was actually done. Non-blocking: writes to stderr, same
- * pattern as stop-test-coverage.js, doesn't stop the response from ending.
+ * summary of what was actually done.
+ *
+ * Non-blocking, but still heard: the nudge goes out as
+ * hookSpecificOutput.additionalContext, which Claude Code documents for
+ * Stop as "non-error feedback delivered to the model; the conversation
+ * continues so the model can act on it". No decision:"block" needed - that
+ * would frame a suggestion as an error. The previous stderr write reached
+ * nobody: a hook's stderr is discarded on exit 0, so this hook was asking
+ * for a skill invocation the model never saw the request for.
  */
 
 'use strict';
@@ -13,11 +20,6 @@
 const fs = require('fs');
 const { getMarkerFile } = require('./post-edit-recap-marker');
 
-const MAX_STDIN = 1024 * 1024;
-
-function log(msg) {
-  process.stderr.write(`${msg}\n`);
-}
 
 function run(rawInput) {
   const markerFile = getMarkerFile();
@@ -28,25 +30,20 @@ function run(rawInput) {
     // best-effort
   }
 
-  if (changed) {
-    log(
-      '[Recap] Files changed this response - invoke claude-code-guard-hooks:recap and close with a plain-language, bullet-point summary of what was actually done.'
-    );
-  }
+  if (!changed) return rawInput;
 
-  return rawInput;
+  // The marker is unlinked above, so the next Stop firing sees no changes
+  // and stays silent - that's what keeps a continuing conversation from
+  // re-nudging forever.
+  return {
+    additionalContext: [
+      '[Recap] Files changed this response - invoke claude-code-guard-hooks:recap and close with a plain-language, bullet-point summary of what was actually done.'
+    ]
+  };
 }
 
 if (require.main === module) {
-  let data = '';
-  process.stdin.setEncoding('utf8');
-  process.stdin.on('data', chunk => {
-    if (data.length < MAX_STDIN) data += chunk.substring(0, MAX_STDIN - data.length);
-  });
-  process.stdin.on('end', () => {
-    process.stdout.write(run(data));
-    process.exit(0);
-  });
+  require('../lib/hook-io').runAsStdinHook(run, 'Stop');
 }
 
 module.exports = { run };

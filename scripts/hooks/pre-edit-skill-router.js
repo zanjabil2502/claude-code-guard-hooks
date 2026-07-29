@@ -27,7 +27,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { buildPreToolUseAdditionalContext } = require('./pretooluse-visible-output');
-const { SECURITY_PATH_PATTERN } = require('../lib/security-sensitive-path');
+const { isSecuritySensitivePath } = require('../lib/security-sensitive-path');
 
 const MAX_STDIN = 1024 * 1024;
 const DEFAULT_MAP_PATH = path.join(__dirname, '..', 'config', 'skill-map.json');
@@ -93,7 +93,7 @@ function run(rawInput) {
   // Security-sensitive path check runs independently of the extension
   // lookup below — it's a distinct signal (what the file touches, not what
   // language it's in), so it gets its own once-per-session key.
-  if (SECURITY_PATH_PATTERN.test(filePath) && !alreadySuggested('security-sensitive') && skillMap['security-sensitive']) {
+  if (isSecuritySensitivePath(filePath) && !alreadySuggested('security-sensitive') && skillMap['security-sensitive']) {
     markSuggested('security-sensitive');
     log(`[SkillRouter] ${skillMap['security-sensitive']}`);
     return { additionalContext: `[SkillRouter] ${skillMap['security-sensitive']}` };

@@ -12,7 +12,8 @@ const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
 const { isHookEnabled, isDryRun } = require('../lib/hook-flags');
-const { buildPreToolUseAdditionalContext } = require('./pretooluse-visible-output');
+const { buildAdditionalContext } = require('./pretooluse-visible-output');
+const { resolveHookEventName } = require('../lib/hook-io');
 
 const MAX_STDIN = 1024 * 1024;
 
@@ -59,7 +60,7 @@ function exitWithStdout(text, exitCode) {
   process.stdout.write(text, () => process.exit(exitCode));
 }
 
-function resolveHookResult(raw, output) {
+function resolveHookResult(raw, output, hookEventName) {
   if (typeof output === 'string' || Buffer.isBuffer(output)) {
     return { stdout: String(output), exitCode: 0 };
   }
@@ -69,7 +70,11 @@ function resolveHookResult(raw, output) {
     const exitCode = Number.isInteger(output.exitCode) ? output.exitCode : 0;
 
     if (Object.prototype.hasOwnProperty.call(output, 'additionalContext')) {
-      return { stdout: buildPreToolUseAdditionalContext(output.additionalContext), exitCode };
+      // A hook may override the event it addresses (e.g. a shared helper
+      // invoked outside its usual event); otherwise the event resolved
+      // from the hook input wins.
+      const event = typeof output.hookEventName === 'string' && output.hookEventName ? output.hookEventName : hookEventName;
+      return { stdout: buildAdditionalContext(output.additionalContext, event), exitCode };
     }
     if (Object.prototype.hasOwnProperty.call(output, 'stdout')) {
       return { stdout: String(output.stdout ?? ''), exitCode };
@@ -218,7 +223,7 @@ async function main() {
         truncated,
         maxStdin: MAX_STDIN
       });
-      const result = resolveHookResult(raw, output);
+      const result = resolveHookResult(raw, output, resolveHookEventName(raw, hookId));
       exitWithStdout(sanitizeEcho(result.stdout), result.exitCode);
     } catch (runErr) {
       process.stderr.write(`[Hook] run() error for ${hookId}: ${runErr.message}\n`);
